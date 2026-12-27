@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+directory=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+run_dir=$(mktemp -d)
+project="onall-connected-$(basename "$run_dir" | tr -dc 'a-z0-9' | cut -c1-20)"
+image="${ONALL_VERIFY_IMAGE:-onall-connected-verifier:mcp1.30.0}"
+export ONALL_CONNECTED_SECRETS="$run_dir/secrets"
+compose=(docker compose -p "$project" -f "$directory/compose.yaml")
+container="$project-verifier"
+
+cleanup() {
+    docker rm -f "$container" >/dev/null 2>&1 || true
+    "${compose[@]}" down -v --remove-orphans --rmi local >/dev/null
+    rm -rf -- "$run_dir"
+}
+trap cleanup EXIT
+
+python3 - "$run_dir" <<'PY'
+import secrets
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+credentials = root / "secrets"
+credentials.mkdir(mode=0o700)
+(root / "signals").mkdir()
+for name in ("bootstrap_password", "connected_db_password", "browser_a", "browser_b", "mcp_a", "mcp_b"):
+    path = credentials / name
+    path.write_text(secrets.token_hex(32) + "\n", encoding="ascii")
+    path.chmod(0o444)
+PY
+
+if ! docker image inspect "$image" >/dev/null 2>&1; then
+    docker build -t "$image" -f "$directory/verify.Dockerfile" "$directory"
+fi
+"${compose[@]}" up -d --build --wait --wait-timeout 90
+product=$("${compose[@]}" ps -q product)
+docker run --rm --name "$container" --network "container:$product" --shm-size 256m \
+    -v "$directory:/connected:ro" -v "$ONALL_CONNECTED_SECRETS:/run/secrets:ro" \
+    -v "$run_dir/signals:/signals" "$image" python /connected/verify.py &
+verifier=$!
+
+wait_for_signal() {
+    local step
+    for ((step = 0; step < 200; step++)); do
+        if [[ -e "$run_dir/signals/$1" ]]; then
+            return
+        fi
+        if ! kill -0 "$verifier" 2>/dev/null; then
+            wait "$verifier"
+            return 1
+        fi
+        sleep .25
+    done
+    return 1
+}
+
+wait_for_signal stop-db
+"${compose[@]}" stop profile-db
+touch "$run_dir/signals/db-down"
+wait_for_signal start-db
+"${compose[@]}" start --wait --wait-timeout 30 profile-db
+touch "$run_dir/signals/db-restored"
+wait "$verifier"
+python3 - "$project" "$directory/compose.yaml" <<'PY'
+import json
+import subprocess
+import sys
+
+project, compose_file = sys.argv[1:]
+with subprocess.Popen(
+    ["docker", "compose", "-p", project, "-f", compose_file, "run", "--rm", "--no-deps", "-T", "mcp"],
+    stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+) as process:
+    def send(message):
+        process.stdin.write(json.dumps({"jsonrpc": "2.0", **message}) + "\n")
+        process.stdin.flush()
+
+    def receive(identifier):
+        for line in process.stdout:
+            event = json.loads(line)
+            if event.get("id") == identifier:
+                assert "error" not in event, event
+                return event["result"]
+        raise RuntimeError("MCP sidecar did not return a response")
+
+    send({"id": 1, "method": "initialize", "params": {
+        "protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "onall-verifier", "version": "1"},
+    }})
+    receive(1)
+    send({"method": "notifications/initialized"})
+    send({"id": 2, "method": "tools/call", "params": {"name": "list_workspaces", "arguments": {}}})
+    answer = receive(2)
+    assert not answer.get("isError") and answer["structuredContent"]["workspaces"][0]["stage"] == "COMPLETED"
+    process.stdin.close()
+    assert process.wait(timeout=15) == 0
+print("Dedicated MCP container, separate credential, internal network access PASS", flush=True)
+PY

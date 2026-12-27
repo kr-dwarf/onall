@@ -1,0 +1,7 @@
+.connected-controls { margin-top: 14px; }
+.connected-form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-top: 10px; }
+.connected-form .form-field { flex: 1 1 15rem; max-width: 30rem; }
+.connected-form input { padding: 8px 10px; }
+.connected-status { margin-top: 12px; color: var(--muted); }
+.connected-controls > .field-error { margin-top: 8px; }
+.connected-detail-state { margin-top: 14px; }

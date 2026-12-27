@@ -1,0 +1,175 @@
+"""Isolated API, browser and MCP checks. Never point this at a shared service."""
+
+import asyncio
+from pathlib import Path
+from uuid import uuid4
+
+import httpx
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+from playwright.async_api import async_playwright, expect
+
+ORIGIN = "http://127.0.0.1:8000"
+BASE = "/v1/connected"
+SIGNALS = Path("/signals")
+SECRETS = Path("/run/secrets")
+
+
+def secret(name):
+    return (SECRETS / name).read_text(encoding="ascii").strip()
+
+
+async def wait_signal(name):
+    for _ in range(200):
+        if (SIGNALS / name).exists():
+            return
+        await asyncio.sleep(0.25)
+    raise TimeoutError(f"Missing test signal: {name}")
+
+
+async def sign_in(client, actor):
+    reply = await client.post(f"{BASE}/session", headers={"Origin": ORIGIN}, json={"ticket": secret(f"browser_{actor}")})
+    assert reply.status_code == 200
+    assert all(value in reply.headers["set-cookie"].lower() for value in ("httponly", "secure", "samesite=strict"))
+    return {"Cookie": f"onall_isolated_session={reply.cookies['onall_isolated_session']}", "Origin": ORIGIN}
+
+
+async def assert_code(client, method, path, expected, *, headers=None, json=None):
+    reply = await client.request(method, path, headers=headers, json=json)
+    assert reply.status_code == expected, (method, path, expected, reply.status_code, reply.text[:300])
+    return reply
+
+
+async def use_browser(engine, *, create):
+    browser = await engine.launch()
+    page = await browser.new_page(viewport={"width": 390 if create else 1440, "height": 900})
+    failures = []
+    requests = []
+    page.on("pageerror", lambda error: failures.append(str(error)))
+    page.on("request", lambda request: requests.append(request.url))
+    await page.goto(f"{ORIGIN}/#detail/youth-rental")
+    await page.get_by_label("격리 계정 접속 코드").fill(secret("browser_a"))
+    await page.get_by_role("button", name="격리 계정 연결").click()
+    await page.get_by_label("서버 프로필").select_option("personal-seoul")
+    await expect(page.get_by_text("조건 일치 · MATCH", exact=True)).to_be_visible()
+    if create:
+        await page.get_by_role("button", name="지원 준비하기", exact=True).click()
+        await expect(page.get_by_text("준비 중", exact=True)).to_be_visible()
+        for position in (0, 1):
+            await page.get_by_role("checkbox").nth(position).check()
+            await expect(page.get_by_role("checkbox").nth(position)).to_be_checked()
+            await expect(page.get_by_role("checkbox").nth(position)).to_be_enabled()
+        await page.get_by_role("button", name="신청 가능으로 표시").click()
+        await expect(page.get_by_text("상태 변경 · 신청 가능")).to_be_visible()
+        await page.reload()
+        await expect(page.get_by_text("상태 변경 · 신청 가능")).to_be_visible()
+        await expect(page.get_by_role("checkbox").first).to_be_checked()
+        await page.get_by_role("button", name="신청함으로 표시").click()
+        await expect(page.get_by_text("상태 변경 · 신청함")).to_be_visible()
+    else:
+        await page.get_by_role("link", name="내 신청 스페이스", exact=True).click()
+        await page.get_by_role("link", name="청년 공공임대주택 신청함").click()
+        await expect(page.get_by_text("상태 변경 · 신청함")).to_be_visible()
+    assert not failures, failures
+    assert all(url.startswith(ORIGIN) for url in requests), requests
+    return browser, page
+
+
+async def main():
+    async with httpx.AsyncClient(base_url=ORIGIN, timeout=6, trust_env=False) as client:
+        await assert_code(client, "GET", "/live", 200)
+        await assert_code(client, "GET", "/ready", 200)
+        for path in ("/docs", "/openapi.json", "/internal/eligibility/youth-rental", "/schema.sql"):
+            await assert_code(client, "GET", path, 404)
+        await assert_code(client, "GET", f"{BASE}/profiles", 401)
+        await assert_code(client, "POST", f"{BASE}/session", 403, headers={"Origin": "https://test.invalid"}, json={})
+        await assert_code(client, "POST", f"{BASE}/session", 401, headers={"Origin": ORIGIN}, json={"ticket": "0" * 64})
+        first = await sign_in(client, "a")
+        second = await sign_in(client, "b")
+        mcp_auth = {"Authorization": f"Bearer {secret('mcp_a')}", "Origin": ORIGIN}
+        await assert_code(client, "GET", f"{BASE}/profiles", 401, headers=mcp_auth)
+        await assert_code(client, "GET", f"{BASE}/mcp/workspaces", 401, headers=first)
+        await assert_code(client, "POST", f"{BASE}/workspaces", 401, headers=mcp_auth, json={
+            "program_id": "youth-rental", "profile_id": "personal-seoul", "intent": "prepare", "request_key": str(uuid4()),
+        })
+        assessment = {"program_id": "youth-rental", "profile_id": "personal-seoul"}
+        await assert_code(client, "POST", f"{BASE}/assessment", 404, headers=second, json=assessment)
+        await assert_code(client, "POST", f"{BASE}/assessment", 422, headers=first, json={**assessment, "account_id": "lab-b"})
+        no_match = await assert_code(client, "POST", f"{BASE}/assessment", 200, headers=second,
+                                     json={**assessment, "profile_id": "personal-busan"})
+        assert no_match.json()["decision"] == "NO_MATCH"
+        unknown = await assert_code(client, "POST", f"{BASE}/assessment", 200, headers=second,
+                                    json={"program_id": "business-coaching", "profile_id": "personal-busan"})
+        assert unknown.json()["decision"] == "UNKNOWN"
+        await assert_code(client, "POST", f"{BASE}/workspaces", 409, headers=second, json={
+            **assessment, "profile_id": "personal-busan", "intent": "prepare", "request_key": str(uuid4()),
+        })
+        long_body = await client.post(f"{BASE}/session", headers={"Origin": ORIGIN}, json={"ticket": "0" * 17000})
+        assert long_body.status_code == 413
+        print("API admission, role separation, profile ownership and negative assessments PASS", flush=True)
+
+        async with async_playwright() as browsers:
+            chromium, browser_page = await use_browser(browsers.chromium, create=True)
+            firefox, _ = await use_browser(browsers.firefox, create=False)
+            await firefox.close()
+            print("Chromium create/check/apply and Firefox re-open from persisted API state PASS", flush=True)
+
+            request_key = str(uuid4())
+            command = {**assessment, "intent": "prepare", "request_key": request_key}
+            duplicate, duplicate_again = await asyncio.gather(*[
+                assert_code(client, "POST", f"{BASE}/workspaces", 200, headers=first, json=command) for _ in range(2)
+            ])
+            workspace_id = duplicate.json()["id"]
+            assert duplicate_again.json()["id"] == workspace_id
+            assert len((await assert_code(client, "GET", f"{BASE}/workspaces", 200, headers=first)).json()["workspaces"]) == 1
+            await assert_code(client, "POST", f"{BASE}/workspaces", 409, headers=first, json={**command, "program_id": "living-cost"})
+            await assert_code(client, "GET", f"{BASE}/workspaces/{workspace_id}", 404, headers=second)
+            await assert_code(client, "GET", f"{BASE}/mcp/workspaces/{workspace_id}", 404,
+                              headers={"Authorization": f"Bearer {secret('mcp_b')}"})
+            await assert_code(client, "POST", f"{BASE}/workspaces/{workspace_id}/events", 404, headers=second,
+                              json={"request_key": str(uuid4()), "revision": 0, "event": {"type": "advance", "stage": "COMPLETED"}})
+            await assert_code(client, "POST", f"{BASE}/workspaces/{workspace_id}/events", 409, headers=first,
+                              json={"request_key": str(uuid4()), "revision": 0, "event": {"type": "advance", "stage": "COMPLETED"}})
+            before = (await assert_code(client, "GET", f"{BASE}/workspaces/{workspace_id}", 200, headers=first)).json()
+            assert before["stage"] == "APPLIED" and before["revision"] == 4
+            print("Concurrent retries, cross-actor resource denial, stale-write check PASS", flush=True)
+
+            params = StdioServerParameters(command="python", args=["/connected/mcp_connected.py"])
+            async with stdio_client(params) as (reader, writer):
+                async with ClientSession(reader, writer) as mcp:
+                    await mcp.initialize()
+                    assert {tool.name for tool in (await mcp.list_tools()).tools} == {"list_workspaces", "get_workspace", "get_eligibility"}
+                    report = await mcp.call_tool("get_eligibility", {"program_id": "youth-rental"})
+                    assert not report.isError and report.structuredContent["decision"] == "MATCH"
+                    owned = await mcp.call_tool("get_workspace", {"workspace_id": workspace_id})
+                    assert not owned.isError and owned.structuredContent["stage"] == "APPLIED"
+                    (SIGNALS / "stop-db").touch()
+                    await wait_signal("db-down")
+                    await assert_code(client, "GET", "/live", 200)
+                    await assert_code(client, "GET", "/ready", 503)
+                    await assert_code(client, "GET", f"{BASE}/workspaces", 503, headers=first)
+                    complete = {"request_key": str(uuid4()), "revision": before["revision"],
+                                "event": {"type": "advance", "stage": "COMPLETED"}}
+                    event_path = f"{BASE}/workspaces/{workspace_id}/events"
+                    await assert_code(client, "POST", event_path, 503, headers=first, json=complete)
+                    assert (await mcp.call_tool("list_workspaces", {})).isError
+                    await browser_page.reload()
+                    await expect(browser_page.get_by_text("저장소에 연결할 수 없어요.", exact=False)).to_be_visible()
+                    (SIGNALS / "start-db").touch()
+                    await wait_signal("db-restored")
+                    await expect(browser_page.get_by_role("button", name="다시 시도")).to_be_visible()
+                    await browser_page.get_by_role("button", name="다시 시도").click()
+                    await expect(browser_page.get_by_text("상태 변경 · 신청함")).to_be_visible()
+                    after = (await assert_code(client, "GET", f"{BASE}/workspaces/{workspace_id}", 200, headers=first)).json()
+                    assert before == after
+                    recovered = await mcp.call_tool("list_workspaces", {})
+                    assert not recovered.isError and recovered.structuredContent["workspaces"][0]["id"] == workspace_id
+                    done = (await assert_code(client, "POST", event_path, 200, headers=first, json=complete)).json()
+                    duplicate_done = (await assert_code(client, "POST", event_path, 200, headers=first, json=complete)).json()
+                    assert done == duplicate_done and done["stage"] == "COMPLETED" and done["revision"] == before["revision"] + 1
+            await chromium.close()
+        print("DB stop, HTTP 503 and liveness, browser/MCP recovery, one-time retry of the failed write PASS", flush=True)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

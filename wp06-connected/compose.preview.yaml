@@ -1,0 +1,7 @@
+services:
+  product:
+    ports:
+      - "127.0.0.1:${ONALL_CONNECTED_PORT:-8789}:8000"
+    networks: [backend, preview]
+networks:
+  preview: {}
