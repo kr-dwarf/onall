@@ -60,7 +60,7 @@ wait_for_signal stop-db
 "${compose[@]}" stop profile-db
 touch "$run_dir/signals/db-down"
 wait_for_signal start-db
-"${compose[@]}" start --wait --wait-timeout 30 profile-db
+"${compose[@]}" up -d --no-deps --no-recreate --wait --wait-timeout 30 profile-db
 touch "$run_dir/signals/db-restored"
 wait "$verifier"
 python3 - "$project" "$directory/compose.yaml" <<'PY'
