@@ -1,34 +1,105 @@
-# ON:ALL
+<p align="center">
+  <img src="docs/images/hero.ko.png" width="1200" alt="ON:ALL. 지원사업 이름은 몰라도 돼요. 상황만 말하세요. 서울에서 이직과 카페 창업을 고민한다고 말하면 예비창업 사업화·멘토링은 일치, 청년 직업훈련 지원은 추가 확인, 소상공인 경영 상담은 미충족으로 나눠 보여줍니다.">
+</p>
 
-[English guide](README.md)
+<p align="center">
+  <a href="https://github.com/kr-dwarf/onall/actions/workflows/ci.yml"><img src="https://github.com/kr-dwarf/onall/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI 상태"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-146a53" alt="MIT 라이선스"></a>
+  <img src="https://img.shields.io/badge/python-3.10%2B-146a53" alt="Python 3.10 이상">
+</p>
 
-한국의 복지·일자리·창업·주거 지원을 탐색하는 로컬 데모입니다. 지원사업과 프로필은 가상 예시이며, 데모 화면은 한국어입니다.
+<p align="center">
+  <b>한국어</b> · <a href="README.md">English</a><br>
+  <a href="#바로-해보기">바로 해보기</a> · <a href="#왜-이렇게-만들었나">왜 이렇게 만들었나</a> · <a href="#프로젝트-구조">구조</a> · <a href="CONTRIBUTING.md">기여 안내</a>
+</p>
 
-[빠른 실행](#1-브라우저-데모와-샘플-http-api) · [프로젝트 구조](#프로젝트-구조) · [기여 안내](CONTRIBUTING.md)
+**ON:ALL**은 내 상황을 한 문장으로 말하면 복지·일자리·창업·주거 지원을 함께 찾아보고, 조건이 맞는지 이유까지 보여주는 로컬 데모입니다.
 
-아래 명령은 압축을 푼 `onall` 디렉터리에서 실행하세요.
+> [!NOTE]
+> 화면에 나오는 지원사업 12건과 프로필은 모두 **가상 예시**입니다. 실제 자격과 마감은 각 기관의 공식 사이트에서 확인하세요.
 
-## 1. 브라우저 데모와 샘플 HTTP API
+## 한눈에 보기
 
-오프라인에서는 `wp05-demo/index.html`을 직접 여세요. 루프백에서 데모를 실행하려면 Python 3.10 이상이 필요합니다.
+<p align="center">
+  <img src="docs/images/1-talk.ko.gif" width="380" alt="상황을 문장으로 입력하면 지역, 연령대, 일자리 상황, 사업자등록을 하나씩 확인한 뒤 결과를 보여주는 화면">
+  <img src="docs/images/2-results.ko.png" width="380" alt="결과 6건이 조건 일치 1건, 추가 확인 3건, 조건 미충족 2건으로 나뉜 화면">
+  <img src="docs/images/3-detail.ko.png" width="380" alt="예비창업 사업화·멘토링의 판단 근거. 지역 일치, 연령대 범위 전체, 사업자등록 일치가 이유와 함께 적힌 화면">
+  <img src="docs/images/4-space.ko.png" width="380" alt="신청 스페이스에서 다음 할 일과 준비 체크리스트를 확인하는 화면">
+</p>
+
+## 바로 해보기
+
+따로 설치할 패키지도 API 키도 없고, 코드를 받은 뒤에는 인터넷도 필요 없습니다. Python 3.10 이상이면 됩니다.
 
 ```sh
-python3 onall.py doctor --json
+git clone https://github.com/kr-dwarf/onall.git
+cd onall
 python3 onall.py demo
 ```
 
-[http://127.0.0.1:8765/](http://127.0.0.1:8765/)에서 **퇴사 후 창업 준비**를 선택하세요. 역질문과 답변 검토를 거쳐 샘플 결과, 판단 근거, 신청 스페이스를 확인할 수 있습니다.
+브라우저에서 [http://127.0.0.1:8765/](http://127.0.0.1:8765/)를 여세요. Python이 없다면 `wp05-demo/index.html` 파일을 바로 열어도 됩니다.
 
-읽기 전용 샘플 목록 API를 사용하려면 Ctrl+C로 데모를 종료한 뒤 아래 명령을 실행하세요. `curl`은 다른 터미널에서 실행합니다.
+첫 화면에서 **퇴사 후 창업 준비**를 누르거나, 아래 문장을 넣어 보세요. 연령대에 **잘 모르겠어요**라고 답하면 세 가지 결과를 한 번에 볼 수 있습니다.
+
+```text
+서울에서 이직과 카페 창업을 함께 고민하고 있어요
+```
+
+## 왜 이렇게 만들었나
+
+복지로, 고용24, K-Startup, 마이홈포털처럼 공식 사이트는 이미 있습니다. 하지만 사람은 보통 지원사업 이름을 모릅니다. **자기 상황만 압니다.** ON:ALL은 그 상황에서 출발해 네 분야를 한 번에 살펴보는 실험입니다.
+
+컴퓨터 전공이 아닌 한 사람이 AI와 함께 설계하고 만들었습니다. 프로필과 판정 방식은 설계 질문 300개에 하나씩 답하며 정했습니다. 그때 세운 원칙 가운데 이 데모에서 직접 확인할 수 있는 것들입니다.
+
+- **모르면 모른다고 합니다.** 조건을 따질 답이 비어 있으면 일치로 넘기지 않고 `추가 확인 필요`로 남깁니다. 지원 안내에서는 섣부른 "됩니다"가 가장 위험하다고 봤습니다.
+- **필요한 만큼만 묻습니다.** 창업 이야기를 해야 사업자등록을 묻습니다. 문장에서 읽은 내용은 맞는지 확인하고 다시 묻지 않습니다.
+- **판정에는 이유가 붙습니다.** 지역, 연령대, 구직 상태, 사업자등록을 조건마다 따로 비교해서 보여줍니다.
+- **마음대로 진행하지 않습니다.** 조건이 맞아도 **지원 준비하기**를 눌러야 신청 스페이스가 생깁니다. AI에 연결하는 MCP 도구는 읽기만 할 수 있습니다.
+- **공식 사이트를 대신하지 않습니다.** 결과는 선정이나 지급을 뜻하지 않으며, 마지막 확인은 항상 기관 사이트로 이어집니다.
+- **끊겼을 때도 시험합니다.** [연결 시험](wp06-connected/verify.py)은 같은 요청을 두 번 보내고 DB를 일부러 껐다 켠 뒤, 기록이 겹치거나 사라지지 않았는지 확인합니다.
+
+이 데모의 판정에는 AI 모델을 쓰지 않습니다. 정해진 규칙으로 비교하므로 같은 답에는 같은 결과가 나옵니다. 오프라인 화면에서 입력한 내용은 브라우저 밖으로 나가지 않습니다.
+
+## 세 가지 실행 방법
+
+| 방법 | 필요한 것 | 판정과 저장 |
+| --- | --- | --- |
+| **오프라인 화면** | 브라우저 | 브라우저에서 판정하고 브라우저에 저장합니다. |
+| **샘플 API·MCP** | Python | 가상 지원 목록을 읽기 전용으로 제공합니다. 계정과 DB가 없습니다. |
+| **연결 데모** | Linux·WSL, Docker | 서버에서 판정하고 격리된 PostgreSQL에 저장합니다. |
+
+처음이라면 오프라인 화면이면 충분합니다. 나머지는 필요할 때 펼쳐 보세요.
+
+<details>
+<summary><b>샘플 API와 MCP 실행하기</b></summary>
+
+<br>
+
+Ctrl+C로 데모를 끄고 목록 API를 켠 채 다시 실행합니다. `curl`은 다른 터미널에서 실행하세요.
 
 ```sh
 python3 onall.py demo --catalog-api
 curl 'http://127.0.0.1:8765/v1/catalog?category=jobs'
 ```
 
-## 2. 격리 API·브라우저·MCP
+Docker 없이 샘플 목록 MCP만 쓰려면 Python 3.12 가상환경을 준비합니다.
 
-Linux 또는 WSL, Python 3.10 이상, Docker Engine·Compose가 필요합니다. 첫 빌드에서 이미지와 의존성을 다운로드하며, CLI가 가상 계정의 로컬 접속 코드를 만듭니다.
+```sh
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -c wp06-connected/constraints-py312.txt -r wp05-demo/requirements-mcp.txt
+```
+
+MCP 클라이언트에 가상환경의 Python 경로와 인수 `["/absolute/path/onall.py", "mcp"]`를 등록하세요. 도구는 `list_programs`, `get_program` 두 개입니다.
+
+</details>
+
+<details>
+<summary><b>연결 데모 실행하기 (Docker)</b></summary>
+
+<br>
+
+Linux 또는 WSL, Python 3.10 이상, Docker Engine과 Compose가 필요합니다. 첫 실행 때 이미지와 의존성을 내려받습니다.
 
 ```sh
 python3 onall.py doctor --mode connected --json
@@ -37,13 +108,26 @@ python3 onall.py connected start --state ../onall-local-state --json
 python3 onall.py connected status --state ../onall-local-state --json
 ```
 
-[연결 데모](http://127.0.0.1:8789/#detail/youth-rental)의 **서버 신청 스페이스**에서 `init`이 출력한 `browser_ticket_file`의 접속 코드를 입력하세요. **시연 개인 프로필**을 선택하고 **MATCH**를 확인한 뒤 **지원 준비하기**를 누르면 API가 격리 DB에 신청 스페이스를 저장합니다. 접속 코드는 브라우저에 직접 입력하고 채팅이나 MCP 설정에 넣지 마세요.
+1. [연결 데모](http://127.0.0.1:8789/#detail/youth-rental)를 열고 **서버 신청 스페이스**로 내려갑니다.
+2. `init`이 알려준 `browser_ticket_file` 파일 안의 접속 코드를 넣습니다. 코드는 브라우저에만 입력하고 채팅이나 MCP 설정에는 넣지 마세요.
+3. **시연 개인 프로필**을 고르고 **MATCH**를 확인한 뒤 **지원 준비하기**를 누릅니다.
+
+상태는 `curl --fail --silent http://127.0.0.1:8789/ready`로 확인하고, 끝나면 끕니다.
 
 ```sh
-curl --fail --silent http://127.0.0.1:8789/ready
+python3 onall.py connected stop --state ../onall-local-state --json
 ```
 
-스택을 켜 둔 상태에서 MCP 클라이언트에 다음 명령과 인수를 stdio로 등록하세요. 두 경로는 내 환경의 절대 경로로 바꿉니다.
+`stop`을 해도 가상 DB와 접속 코드는 남으므로 다음에는 `start`부터 하면 됩니다. 포트가 사용 중이면 프로젝트 바깥의 새 상태 폴더로 `init`을 실행하면서 `--port 8791`처럼 다른 포트를 지정하세요.
+
+</details>
+
+<details>
+<summary><b>연결 데모를 MCP 클라이언트에 붙이기</b></summary>
+
+<br>
+
+연결 데모를 켜 둔 상태에서 아래 내용을 stdio 서버로 등록합니다. 두 경로는 내 컴퓨터의 절대 경로로 바꾸세요.
 
 ```json
 {
@@ -52,78 +136,93 @@ curl --fail --silent http://127.0.0.1:8789/ready
 }
 ```
 
-`get_eligibility`에 `{"program_id":"youth-rental"}`을 넣어보고, `list_workspaces`로 브라우저에서 만든 기록을 확인하세요. MCP 도구는 읽기 전용입니다.
+`get_eligibility`에 `{"program_id":"youth-rental"}`을 넣어 보고, `list_workspaces`로 브라우저에서 만든 기록을 읽어 보세요. `get_workspace`까지 세 도구 모두 읽기 전용입니다.
 
-Docker 없이 샘플 목록 MCP만 실행하려면 Python 3.12 가상환경에서 `python -m pip install -c wp06-connected/constraints-py312.txt -r wp05-demo/requirements-mcp.txt`를 실행하세요. MCP 클라이언트에는 가상환경의 Python 실행 파일과 인수 `["/absolute/path/onall.py", "mcp"]`를 설정합니다.
+</details>
+
+<details>
+<summary><b>자동화와 시험</b></summary>
+
+<br>
+
+자동화에서는 JSON의 `ok`와 종료 코드를 확인하세요. MCP 명령의 stdout에는 프로토콜 메시지만 나옵니다. 브라우저, 권한, DB 장애 복구 시험은 아래 명령으로 다시 돌려볼 수 있습니다.
 
 ```sh
-python3 onall.py connected stop --state ../onall-local-state --json
+bash wp06-connected/verify.sh
 ```
 
-`stop`은 컨테이너를 정리하고 가상 DB 볼륨과 로컬 접속 코드를 보관합니다. 상태 디렉터리가 이미 있으면 `start`부터 실행하세요. 포트가 사용 중이면 프로젝트 바깥에 새 상태 디렉터리를 초기화할 때 `--port 8791`처럼 지정합니다.
-
-자동화에서는 JSON의 `ok`와 종료 코드를 확인하세요. MCP 명령의 stdout에는 프로토콜 메시지가 전달됩니다. 브라우저, 권한, DB 장애 복구 시험은 `bash wp06-connected/verify.sh`로 재현할 수 있습니다.
+</details>
 
 ## 프로젝트 구조
 
-ON:ALL은 하나의 가상 지원사업 목록을 세 가지 방식으로 제공합니다. 실행 모드에 따라 판정 위치와 신청 스페이스 저장 위치가 달라집니다.
-
-| 실행 모드 | 진입점 | 판정 및 저장 |
-| --- | --- | --- |
-| 오프라인 브라우저 | `wp05-demo/index.html` 열기 또는 `python3 onall.py demo` | 브라우저 JavaScript가 가상 답변을 판정합니다. 신청 스페이스는 해당 출처와 가상 프로필 기준으로 브라우저 로컬 스토리지에 저장합니다. |
-| 샘플 인터페이스 | 데모에 `--catalog-api` 추가 또는 SDK 환경에서 `python3 onall.py mcp` 실행 | HTTP와 stdio가 같은 읽기 전용 목록을 제공합니다. 계정이나 DB가 필요하지 않습니다. |
-| 연결 데모 | `python3 onall.py connected start` 실행 후 브라우저 또는 연결형 stdio MCP 사용 | API가 로그인한 가상 계정의 프로필을 읽어 서버에서 판정하고, 신청 스페이스를 격리 PostgreSQL에 저장합니다. MCP에서는 해당 계정의 요약을 읽습니다. |
+같은 가상 지원 목록을 세 곳에서 함께 씁니다. 어디에서 판정하고 어디에 저장하는지만 다릅니다.
 
 ```mermaid
-flowchart LR
-    CLI["onall.py / connected_cli.py"]
-    Catalogue["가상 지원사업 목록 · samples.js"]
-    Offline["오프라인 브라우저 · 역질문과 판정"]
-    Local["브라우저 로컬 스토리지"]
-    ReadOnly["샘플 HTTP · stdio MCP"]
-    Browser["연결 브라우저 · connected.js"]
-    API["연결 API · api.py"]
-    Domain["프로필 · 판정 트리 · 공개 게이트 · 신청 스페이스"]
-    DB[("격리 PostgreSQL")]
-    MCP["연결형 stdio MCP"]
-
-    CLI --> Offline
-    CLI --> ReadOnly
-    CLI --> API
-    CLI --> MCP
-    Catalogue --> Offline --> Local
-    Catalogue --> ReadOnly
-    Catalogue --> Domain
-    Browser -->|동일 출처 세션| API --> Domain --> DB
-    MCP -->|별도 읽기 전용 자격| API
+flowchart TD
+    C["가상 지원 목록 12건"]
+    C --> O["오프라인 화면<br/>브라우저에서 판정"]
+    C --> S["샘플 API · MCP<br/>읽기 전용"]
+    C --> A["연결 API<br/>서버에서 판정"]
+    O --> L[("브라우저 저장소")]
+    A --> D[("격리 PostgreSQL")]
+    B["연결 화면"] --> A
+    M["연결 MCP<br/>읽기 전용"] --> A
 ```
 
-### 지원사업 탐색부터 신청 스페이스까지
+<details>
+<summary><b>상황 입력부터 신청 스페이스까지</b></summary>
 
-1. **탐색과 판정**. [`samples.js`](wp05-demo/samples.js)는 가상 지원사업과 공식 포털 링크를 담습니다. 오프라인의 [`intake.js`](wp05-demo/intake.js)는 필요한 정보를 되묻고, [`app.js`](wp05-demo/app.js)는 판정 결과와 근거, 포털 링크를 보여줍니다. Python [`catalog.py`](wp05-demo/catalog.py)는 같은 샘플을 HTTP·MCP와 연결 모드에서 재사용합니다. 실제 자격 조건과 일정은 상세 화면에 연결된 기관 포털에서 확인합니다.
-2. **연결 모드의 프로필 선택**. [`connected.js`](wp06-connected/connected.js)는 동일 출처의 [`api.py`](wp06-connected/api.py)에 요청합니다. API는 브라우저 접속 코드로 로컬 세션을 만들고 그 세션에서 계정을 확인합니다. [`domain.py`](wp06-connected/domain.py)는 기존 프로필 저장소에서 해당 계정의 개인·사업체 프로필을 읽고, 가상 Fact를 판정 트리에 전달합니다. 필수 정보가 빠지면 `UNKNOWN`이 나올 수 있습니다.
-3. **사용자 요청으로 신청 스페이스 생성**. 결과 상세를 열거나 판정만 실행하면 신청 스페이스에 쓰지 않습니다. MATCH 상세에서 **지원 준비하기**를 선택하면 연결 API가 판정을 다시 평가하고 공개 게이트를 확인합니다. 같은 계정·프로그램·프로필의 스페이스를 재사용하고, 재시도 요청은 멱등성 키로 처리합니다. 다시 열 때 체크리스트와 상태 변경 이력을 반영해 현재 화면을 구성합니다. 오프라인 스페이스는 브라우저에 따로 저장됩니다.
-4. **MCP 조회**. 샘플 MCP는 `list_programs`, `get_program`을 제공합니다. 연결형 [MCP 사이드카](wp06-connected/mcp_connected.py)는 로컬 stdio로 `get_eligibility`, `list_workspaces`, `get_workspace`를 제공합니다. 사이드카는 별도 자격값으로 계정 범위의 읽기 API를 호출합니다. 신청 스페이스 변경은 브라우저 세션에서 처리합니다.
+<br>
 
-### 디렉터리 안내
+1. **되묻고 비교합니다.** [`intake.js`](wp05-demo/intake.js)가 필요한 정보를 되묻고, [`app.js`](wp05-demo/app.js)가 결과와 근거, 공식 포털 링크를 보여줍니다. 지원 목록은 [`samples.js`](wp05-demo/samples.js)에 있고, Python에서는 [`catalog.py`](wp05-demo/catalog.py)가 같은 목록을 읽습니다.
+2. **연결 모드에서는 프로필을 고릅니다.** [`connected.js`](wp06-connected/connected.js)가 [`api.py`](wp06-connected/api.py)에 요청하면 API가 접속 코드로 만든 세션에서 계정을 확인합니다. [`domain.py`](wp06-connected/domain.py)는 그 계정의 개인·사업체 프로필을 읽어 판정 트리에 넘깁니다. 필요한 정보가 빠지면 `UNKNOWN`이 나올 수 있습니다.
+3. **누를 때만 만듭니다.** 결과를 열거나 판정만 해서는 아무것도 저장되지 않습니다. **지원 준비하기**를 누르면 연결 API가 다시 판정하고 공개 게이트를 확인한 뒤 신청 스페이스를 만듭니다. 같은 계정·지원·프로필이면 이미 있는 스페이스를 다시 씁니다. 오프라인 스페이스는 브라우저에 따로 저장됩니다.
+4. **MCP는 읽기만 합니다.** 연결형 [MCP](wp06-connected/mcp_connected.py)는 별도 자격값으로 계정 범위의 읽기 API만 부릅니다. 변경은 브라우저에서만 할 수 있습니다.
+
+</details>
+
+<details>
+<summary><b>폴더 안내</b></summary>
+
+<br>
 
 | 경로 | 역할 |
 | --- | --- |
-| [`onall.py`](onall.py), [`connected_cli.py`](connected_cli.py) | 사람과 자동화를 위한 CLI. 설치 진단, 데모 시작, 격리 상태와 Compose 수명주기 관리. |
-| [`wp05-demo/`](wp05-demo/) | 정적 화면, 역질문, 오프라인 신청 스페이스, 샘플과 가벼운 HTTP·MCP 어댑터. |
-| [`wp06-connected/`](wp06-connected/) | 연결 브라우저, FastAPI, 가상 프로필과 신청 스페이스 스키마, stdio MCP, Compose, 장애 복구 시험. |
-| [`wp09-candidate/app/`](wp09-candidate/app/) | 재사용하는 프로필·판정·증거·보안·신청 스페이스 모듈. 연결 어댑터는 시연에 사용하는 모듈을 가져옵니다. |
-| [`wp09-candidate/implementation/phase3/p3c/`](wp09-candidate/implementation/phase3/p3c/) | 격리 DB 초기화에서 재사용하는 개인·사업체 프로필 스키마. |
-| [`.github/`](.github/) | 공개 사용 경로 스모크 테스트와 읽기 권한의 CI 워크플로. |
+| [`onall.py`](onall.py), [`connected_cli.py`](connected_cli.py) | 진단, 데모 시작, 연결 모드 관리 명령 |
+| [`wp05-demo/`](wp05-demo/) | 화면, 되묻기, 오프라인 신청 스페이스, 샘플 API·MCP |
+| [`wp06-connected/`](wp06-connected/) | 연결 화면, FastAPI, DB 스키마, MCP, Compose, 복구 시험 |
+| [`wp09-candidate/app/`](wp09-candidate/app/) | 프로필·판정·증거·보안·신청 스페이스 모듈. 연결 모드가 필요한 것만 가져다 씁니다. |
+| [`wp09-candidate/implementation/phase3/p3c/`](wp09-candidate/implementation/phase3/p3c/) | 격리 DB를 만들 때 쓰는 프로필 스키마 |
+| [`.github/`](.github/) | 기본 동작 확인과 CI |
 
-### 실행 경계와 장애 복구
+</details>
 
-연결 모드의 Compose는 기본적으로 내부 네트워크를 사용합니다. CLI가 `127.0.0.1` 미리보기 포트를 추가하며, PostgreSQL 포트는 호스트에 게시하지 않습니다. 생성된 DB와 브라우저·MCP 접속 정보는 소스 체크아웃 밖에서 관리합니다. `/live`는 API 프로세스를, `/ready`는 DB 접근까지 확인하며 DB 장애 중에는 HTTP 503을 반환합니다. 브라우저 세션은 API 메모리에 있으므로 API 재시작 뒤 접속 코드를 다시 입력해야 할 수 있습니다. `connected stop` 후 `start`로 돌아오면 가상 Workspace는 볼륨에 남습니다. 연결형 MCP는 로컬 하위 프로세스로 실행하며 공개 포트를 열지 않습니다.
+<details>
+<summary><b>격리와 장애 복구</b></summary>
 
-재현 절차는 [기여 가이드](CONTRIBUTING.md), 비공개 취약점 제보는 [보안 안내](SECURITY.md)를 참고하세요.
+<br>
 
-## 배포 범위와 라이선스
+- 연결 모드는 내부 네트워크에서 돌고, 화면만 `127.0.0.1`에 엽니다. PostgreSQL 포트는 밖으로 내놓지 않습니다.
+- DB와 브라우저·MCP 접속 정보는 소스 폴더 밖에 둡니다.
+- `/live`는 API가 살아 있는지, `/ready`는 DB까지 닿는지 확인합니다. DB가 끊기면 `/ready`는 503을 돌려줍니다.
+- 브라우저 세션은 API 메모리에 있어서 API를 다시 켜면 접속 코드를 또 넣어야 할 수 있습니다. 저장한 신청 스페이스는 남아 있습니다.
+- 연결형 MCP는 내 컴퓨터의 하위 프로세스로 돌며 공개 포트를 열지 않습니다.
 
-이 패키지는 루프백 미리보기와 stdio MCP를 제공하는 로컬 데모입니다. 가상 데이터로 동작하며 기관에 실제 신청을 제출하지 않습니다. 실데이터 수집, 실계정 인증, 원격 MCP 및 외부 서버 배포는 이번 릴리스 범위 밖입니다.
+</details>
 
-ON:ALL 소스에는 [MIT 라이선스](LICENSE)를 적용했습니다. 별도 설치되는 의존성의 조건은 [제3자 고지](THIRD_PARTY.md)를 참고하세요.
+## 지금 되는 것과 안 되는 것
+
+| 됩니다 | 이번 공개본에는 없습니다 |
+| --- | --- |
+| 네 분야의 가상 지원 12건 탐색 | 실제 공고 수집 |
+| 상황 되묻기, 조건 비교, 이유 보기 | 실제 로그인과 본인 확인 |
+| 준비 체크리스트와 진행 상태 기록 | 기관에 신청서 제출 |
+| 내 컴퓨터에서 도는 API와 읽기 전용 MCP | 원격 MCP와 공개 서버 |
+
+자유 입력은 데모에 쓰는 지역·나이·일자리·사업·주거 표현만 알아듣습니다. 새로고침하면 답변은 사라지고, 신청 스페이스 기록은 브라우저에 남습니다.
+
+## 함께 만들기
+
+버그 제보와 제안은 한국어로도 영어로도 환영합니다. [기여 안내](CONTRIBUTING.md)에 재현 방법과 확인 명령이 있습니다. 보안 문제는 [보안 안내](SECURITY.md)의 비공개 경로로 알려주세요.
+
+[MIT 라이선스](LICENSE)로 공개합니다. 따로 설치되는 의존성의 조건은 [제3자 고지](THIRD_PARTY.md)에 있습니다.
