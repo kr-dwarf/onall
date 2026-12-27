@@ -1,34 +1,124 @@
-# ON:ALL
+<p align="center">
+  <img src="docs/images/hero.en.png" width="1200" alt="ON:ALL. Skip the program names. Say what's going on. For someone in Seoul between a job change and opening a café, pre-startup mentoring is a match, youth job training needs more info, and small-business advice is not a match.">
+</p>
 
-[한국어 안내](README.ko.md)
+<p align="center">
+  <a href="https://github.com/kr-dwarf/onall/actions/workflows/ci.yml"><img src="https://github.com/kr-dwarf/onall/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-146a53" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/python-3.10%2B-146a53" alt="Python 3.10 or later">
+</p>
 
-ON:ALL is a local demo for exploring support programs in South Korea across welfare, jobs, entrepreneurship, and housing. It uses synthetic programs and profiles. The demo interface is in Korean.
+<p align="center">
+  <a href="README.ko.md">한국어</a> · <b>English</b><br>
+  <a href="#try-it">Try it</a> · <a href="#why-it-works-this-way">Why it works this way</a> · <a href="#architecture">Architecture</a> · <a href="CONTRIBUTING.md">Contributing</a>
+</p>
 
-[Quick start](#1-browser-demo-and-sample-http-api) · [Architecture](#architecture) · [Contributing](CONTRIBUTING.md)
+**ON:ALL** is a local demo for finding support programs in South Korea. Describe your situation in one sentence, and it looks across welfare, jobs, startups and housing, then shows whether each condition fits and why.
 
-Run the commands below from the extracted `onall` directory.
+> [!NOTE]
+> All 12 programs and every profile in the demo are **synthetic examples**. Check real eligibility and deadlines on each agency's official site. The demo interface is in Korean.
 
-## 1. Browser demo and sample HTTP API
+## At a glance
 
-Open `wp05-demo/index.html` directly for offline use. To serve the demo on loopback, use Python 3.10 or later.
+<p align="center">
+  <img src="docs/images/1-talk.en.gif" width="380" alt="Typing a situation as a sentence, then confirming region, age group, job status and business registration one at a time before seeing results">
+  <img src="docs/images/2-results.en.png" width="380" alt="Six results split into one match, three that need more information and two that do not match">
+  <img src="docs/images/3-detail.en.png" width="380" alt="The reasons behind a pre-startup mentoring result: region matches, age is unrestricted, business registration matches">
+  <img src="docs/images/4-space.en.png" width="380" alt="An application workspace with the next step and a preparation checklist">
+</p>
+
+<details>
+<summary><b>What the Korean labels mean</b></summary>
+
+<br>
+
+| On screen | Meaning |
+| --- | --- |
+| 조건 일치 | Match |
+| 추가 확인 | Needs more information |
+| 조건 미충족 | Does not match |
+| 판단 근거 | Reasons for the result |
+| 잘 모르겠어요 | I'm not sure |
+| 지원 준비하기 | Start preparing |
+| 신청 스페이스 | Application workspace |
+
+</details>
+
+## Try it
+
+There are no packages to install, no API keys, and no internet connection needed once you have the code. You need Python 3.10 or later.
 
 ```sh
-python3 onall.py doctor --json
+git clone https://github.com/kr-dwarf/onall.git
+cd onall
 python3 onall.py demo
 ```
 
-Go to [http://127.0.0.1:8765/](http://127.0.0.1:8765/) and select **퇴사 후 창업 준비** (starting a business after leaving a job). The flow takes you from follow-up questions and answer review to sample matches, decision reasons, and an application workspace.
+Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/) in your browser. Without Python, open the file `wp05-demo/index.html` directly.
 
-To enable the read-only sample catalogue API, stop the demo with Ctrl+C and run the following. Run `curl` in a second terminal.
+Select **퇴사 후 창업 준비** (starting a business after leaving a job), or paste the sentence below. Answer **잘 모르겠어요** (I'm not sure) to the age question to see all three kinds of results at once.
+
+```text
+서울에서 이직과 카페 창업을 함께 고민하고 있어요
+```
+
+It says: "I'm in Seoul, thinking about both changing jobs and opening a café."
+
+## Why it works this way
+
+Korea already has official portals such as Bokjiro, Work24, K-Startup and MyHome. But people rarely know the name of the program they need. **They know their own situation.** ON:ALL is an experiment that starts there and looks across all four areas at once.
+
+One person without a computer science background designed and built ON:ALL, working with AI. The profile and eligibility design was settled by answering 300 design questions one by one. These are the principles from that work that you can check in this demo.
+
+- **It says so when it doesn't know.** If the answer a condition depends on is missing, the result is never passed off as a match. It stays at `추가 확인 필요` (needs more information). With support programs, a hasty "you qualify" was treated as the mistake to avoid most.
+- **It asks only what it needs.** It asks about business registration only if you mention starting a business. It confirms what it read in your sentence and doesn't ask again.
+- **Every result comes with reasons.** Region, age group, job status and business registration are each compared and shown separately.
+- **It doesn't act on its own.** Even on a match, a workspace is created only when you press **지원 준비하기** (start preparing). The MCP tools for AI clients can only read.
+- **It doesn't replace the official sites.** A result is not a selection or a payment, and the last check always leads to the agency's site.
+- **It is tested for failures too.** The [connected check](wp06-connected/verify.py) sends the same request twice, takes the database down and brings it back, then confirms that no record was duplicated or lost.
+
+No AI model makes the decisions in this demo. Fixed rules do the comparing, so the same answers give the same result. What you type in the offline demo stays in your browser.
+
+## Three ways to run it
+
+| Mode | You need | Decision and storage |
+| --- | --- | --- |
+| **Offline demo** | A browser | Decides in the browser and saves in the browser. |
+| **Sample API and MCP** | Python | Serves the synthetic catalogue, read-only. No accounts or database. |
+| **Connected demo** | Linux or WSL, Docker | Decides on the server and saves in an isolated PostgreSQL. |
+
+The offline demo is enough for a first look. Open the others when you need them.
+
+<details>
+<summary><b>Run the sample API and MCP</b></summary>
+
+<br>
+
+Stop the demo with Ctrl+C and start it again with the catalogue API on. Run `curl` in a second terminal.
 
 ```sh
 python3 onall.py demo --catalog-api
 curl 'http://127.0.0.1:8765/v1/catalog?category=jobs'
 ```
 
-## 2. Isolated API, browser, and MCP
+For the sample catalogue MCP without Docker, set up a Python 3.12 virtual environment.
 
-This option requires Linux or WSL, Python 3.10 or later, and Docker Engine with Compose. The first build downloads images and dependencies. The CLI creates local credentials for the synthetic accounts.
+```sh
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -c wp06-connected/constraints-py312.txt -r wp05-demo/requirements-mcp.txt
+```
+
+In your MCP client, use the virtual environment's Python executable and the arguments `["/absolute/path/onall.py", "mcp"]`. The two tools are `list_programs` and `get_program`.
+
+</details>
+
+<details>
+<summary><b>Run the connected demo (Docker)</b></summary>
+
+<br>
+
+You need Linux or WSL, Python 3.10 or later, and Docker Engine with Compose. The first run downloads images and dependencies.
 
 ```sh
 python3 onall.py doctor --mode connected --json
@@ -37,13 +127,26 @@ python3 onall.py connected start --state ../onall-local-state --json
 python3 onall.py connected status --state ../onall-local-state --json
 ```
 
-Open the [connected demo](http://127.0.0.1:8789/#detail/youth-rental). Under **서버 신청 스페이스** (server workspace), enter the code from the local `browser_ticket_file` returned by `init`. Choose **시연 개인 프로필** (demo personal profile), check for **MATCH**, then select **지원 준비하기** (start preparing). The API stores the workspace in the isolated database. Enter the access code directly in the browser and keep it out of chat and MCP configuration.
+1. Open the [connected demo](http://127.0.0.1:8789/#detail/youth-rental) and scroll to **서버 신청 스페이스** (server workspace).
+2. Enter the access code from the `browser_ticket_file` that `init` reported. Type it only in the browser and keep it out of chat and MCP configuration.
+3. Choose **시연 개인 프로필** (demo personal profile), check for **MATCH**, then press **지원 준비하기** (start preparing).
+
+Check the state with `curl --fail --silent http://127.0.0.1:8789/ready`, and stop it when you are done.
 
 ```sh
-curl --fail --silent http://127.0.0.1:8789/ready
+python3 onall.py connected stop --state ../onall-local-state --json
 ```
 
-While the stack is running, configure your MCP client to use stdio with the command and arguments below. Replace both paths with absolute paths on your machine.
+`stop` keeps the synthetic database and the access codes, so next time you can go straight to `start`. If the port is busy, run `init` with a new state directory outside the project and another port, such as `--port 8791`.
+
+</details>
+
+<details>
+<summary><b>Connect it to an MCP client</b></summary>
+
+<br>
+
+While the connected demo is running, register this as a stdio server. Replace both paths with absolute paths on your machine.
 
 ```json
 {
@@ -52,78 +155,93 @@ While the stack is running, configure your MCP client to use stdio with the comm
 }
 ```
 
-Try `get_eligibility` with `{"program_id":"youth-rental"}`, then `list_workspaces` to read the workspace you created. The MCP tools are read-only.
+Try `get_eligibility` with `{"program_id":"youth-rental"}`, then `list_workspaces` to read the workspace you created in the browser. Along with `get_workspace`, all three tools are read-only.
 
-For a standalone sample catalogue MCP without Docker, use a Python 3.12 virtual environment. Install with `python -m pip install -c wp06-connected/constraints-py312.txt -r wp05-demo/requirements-mcp.txt`. In your MCP client, use the virtual environment's Python executable and arguments `["/absolute/path/onall.py", "mcp"]`.
+</details>
+
+<details>
+<summary><b>Automation and tests</b></summary>
+
+<br>
+
+For automation, check the JSON `ok` field and the exit code. The MCP command keeps stdout for protocol messages only. Run this to repeat the browser, permission and database recovery tests.
 
 ```sh
-python3 onall.py connected stop --state ../onall-local-state --json
+bash wp06-connected/verify.sh
 ```
 
-`stop` removes the containers and keeps your synthetic database volume and local credentials. If the state directory already exists, resume with `start`. If the port is busy, choose another port such as `--port 8791` when initializing a new state directory outside the project.
-
-For automation, check the JSON `ok` field and the exit code. The MCP command reserves stdout for the protocol. Run `bash wp06-connected/verify.sh` to reproduce the isolated browser, permissions, and database recovery tests.
+</details>
 
 ## Architecture
 
-ON:ALL shares one synthetic catalogue across three entry points. The mode you choose determines where eligibility is evaluated and where an application workspace is stored.
-
-| Mode | Entry point | Decision and persistence |
-| --- | --- | --- |
-| Offline browser | Open `wp05-demo/index.html` or run `python3 onall.py demo` | Browser JavaScript evaluates the sample answers. The application workspace is stored in browser local storage for that origin and demo profile. |
-| Sample interfaces | Add `--catalog-api` to the demo command or run `python3 onall.py mcp` in the SDK environment | HTTP and stdio expose the same read-only catalogue. They do not need accounts or a database. |
-| Connected demo | Run `python3 onall.py connected start`, then use the browser or the connected stdio MCP | The API loads the signed-in demo account's profile, evaluates eligibility on the server, and stores workspace state in isolated PostgreSQL. MCP reads the connected account's summaries. |
+Three paths share one synthetic catalogue. They differ in where the decision is made and where it is stored.
 
 ```mermaid
-flowchart LR
-    CLI["onall.py / connected_cli.py"]
-    Catalogue["Synthetic catalogue · samples.js"]
-    Offline["Offline browser · intake and decision"]
-    Local["Browser local storage"]
-    ReadOnly["Sample HTTP and stdio MCP"]
-    Browser["Connected browser · connected.js"]
-    API["Connected API · api.py"]
-    Domain["Profile + Rule Tree + Publication Gate + Workspace"]
-    DB[("Isolated PostgreSQL")]
-    MCP["Connected stdio MCP"]
-
-    CLI --> Offline
-    CLI --> ReadOnly
-    CLI --> API
-    CLI --> MCP
-    Catalogue --> Offline --> Local
-    Catalogue --> ReadOnly
-    Catalogue --> Domain
-    Browser -->|same-origin session| API --> Domain --> DB
-    MCP -->|separate read-only credential| API
+flowchart TD
+    C["Synthetic catalogue<br/>12 programs"]
+    C --> O["Offline demo<br/>decides in the browser"]
+    C --> S["Sample API · MCP<br/>read-only"]
+    C --> A["Connected API<br/>decides on the server"]
+    O --> L[("Browser storage")]
+    A --> D[("Isolated PostgreSQL")]
+    B["Connected screen"] --> A
+    M["Connected MCP<br/>read-only"] --> A
 ```
 
-### From catalogue to application workspace
+<details>
+<summary><b>From a sentence to a workspace</b></summary>
 
-1. **Explore and assess.** [`samples.js`](wp05-demo/samples.js) holds synthetic programmes and links to official portals. The offline [`intake.js`](wp05-demo/intake.js) asks follow-up questions and [`app.js`](wp05-demo/app.js) renders results, decision reasons, and the portal link. Python [`catalog.py`](wp05-demo/catalog.py) reads the same fixture for the sample interfaces and connected domain adapter. Programme rules and dates are for demonstration. Check the linked agency portal for current requirements.
-2. **Select the connected profile.** [`connected.js`](wp06-connected/connected.js) sends same-origin requests to [`api.py`](wp06-connected/api.py). The API resolves the local browser ticket into a session and takes the account from that session. [`domain.py`](wp06-connected/domain.py) loads that account's personal or business profile through the existing repository, then runs the Rule Tree with synthetic facts. Missing required facts can produce `UNKNOWN`.
-3. **Create on explicit intent.** Opening a result or running an assessment leaves workspace storage untouched. The user selects **지원 준비하기** on a MATCH detail. In connected mode the API reassesses eligibility, checks the Publication Gate, and resolves the create request by account, programme, profile, and idempotency key. Repeating the request returns the same workspace when the inputs agree. Checklist and status events are folded into the current state when the workspace reopens. The offline workspace provides a local equivalent and has its own storage.
-4. **Read through MCP.** The sample MCP offers `list_programs` and `get_program`. The connected [MCP sidecar](wp06-connected/mcp_connected.py) exposes `get_eligibility`, `list_workspaces`, and `get_workspace` over local stdio. The sidecar calls dedicated account-scoped read routes using a separate credential. Browser sessions authorize workspace changes.
+<br>
 
-### Repository map
+1. **Ask and compare.** [`intake.js`](wp05-demo/intake.js) asks for what is missing, and [`app.js`](wp05-demo/app.js) shows the results, the reasons and the official portal link. The programs live in [`samples.js`](wp05-demo/samples.js), and [`catalog.py`](wp05-demo/catalog.py) reads the same list for Python.
+2. **Choose a profile in connected mode.** [`connected.js`](wp06-connected/connected.js) calls [`api.py`](wp06-connected/api.py), which takes the account from the session opened with the access code. [`domain.py`](wp06-connected/domain.py) loads that account's personal or business profile and passes it to the rule tree. Missing facts can produce `UNKNOWN`.
+3. **Create only on request.** Opening a result or running an assessment stores nothing. When you press **지원 준비하기** (start preparing), the connected API assesses again, checks the publication gate and creates the workspace. The same account, program and profile reuse the existing one. Offline workspaces are stored separately in the browser.
+4. **MCP only reads.** The connected [MCP server](wp06-connected/mcp_connected.py) uses its own credential to call read routes limited to the account. Changes can be made only in the browser.
 
-| Path | Responsibility |
+</details>
+
+<details>
+<summary><b>Folder guide</b></summary>
+
+<br>
+
+| Path | What it does |
 | --- | --- |
-| [`onall.py`](onall.py), [`connected_cli.py`](connected_cli.py) | Human and automation entry points. Diagnostics, demo launch, and isolated state and Compose lifecycle. |
-| [`wp05-demo/`](wp05-demo/) | Static UI, intake, offline workspace, fixtures, and lightweight sample HTTP/MCP adapters. |
-| [`wp06-connected/`](wp06-connected/) | Connected browser adapter, FastAPI service, synthetic profile and Workspace schema, stdio MCP sidecar, Compose, and recovery verifier. |
-| [`wp09-candidate/app/`](wp09-candidate/app/) | Reused profile, eligibility, evidence, security, and Workspace domain modules. The connected adapter imports the modules it exercises. |
-| [`wp09-candidate/implementation/phase3/p3c/`](wp09-candidate/implementation/phase3/p3c/) | Reused personal and business profile schemas loaded by the isolated database bootstrap. |
-| [`.github/`](.github/) | Smoke checks for the public entry points and a read-only CI workflow. |
+| [`onall.py`](onall.py), [`connected_cli.py`](connected_cli.py) | Commands for diagnostics, starting the demo and managing connected mode |
+| [`wp05-demo/`](wp05-demo/) | Screens, follow-up questions, offline workspace, sample API and MCP |
+| [`wp06-connected/`](wp06-connected/) | Connected screen, FastAPI, database schema, MCP, Compose and recovery tests |
+| [`wp09-candidate/app/`](wp09-candidate/app/) | Profile, eligibility, evidence, security and workspace modules. Connected mode imports the ones it needs. |
+| [`wp09-candidate/implementation/phase3/p3c/`](wp09-candidate/implementation/phase3/p3c/) | Profile schemas used to build the isolated database |
+| [`.github/`](.github/) | Basic checks and CI |
 
-### Runtime boundary and recovery
+</details>
 
-The connected Compose network is private by default. The CLI adds a preview binding on `127.0.0.1`; PostgreSQL has no host port. The database and browser/MCP credentials live outside the source checkout. `/live` checks the API process, while `/ready` also checks database access and returns HTTP 503 during a database outage. Sessions live in API memory and may require signing in again after an API restart. The volume preserves synthetic workspaces across `connected stop` and `start`. The connected MCP client launches a local subprocess and does not listen on a public port.
+<details>
+<summary><b>Isolation and recovery</b></summary>
 
-See [Contributing](CONTRIBUTING.md) for reproducible checks and [Security](SECURITY.md) for private reporting.
+<br>
 
-## Scope and license
+- Connected mode runs on an internal network and opens only the screen, on `127.0.0.1`. PostgreSQL has no host port.
+- The database and the browser and MCP credentials stay outside the source folder.
+- `/live` checks that the API is up, and `/ready` also checks the database. During a database outage `/ready` returns 503.
+- Browser sessions live in API memory, so you may need to enter the access code again after an API restart. Saved workspaces remain.
+- The connected MCP runs as a local subprocess and opens no public port.
 
-This package is a local demo with a loopback preview and stdio MCP. It uses synthetic data throughout and does not submit applications to agencies. Live data collection, real account authentication, remote MCP, and public server deployment are outside this release.
+</details>
 
-ON:ALL source is released under the [MIT License](LICENSE). See the [third-party notices](THIRD_PARTY.md) for dependencies installed separately.
+## What works and what doesn't
+
+| Works today | Not in this release |
+| --- | --- |
+| Exploring 12 synthetic programs in four areas | Collecting real announcements |
+| Follow-up questions, condition checks and reasons | Real sign-in and identity checks |
+| Preparation checklist and progress history | Submitting applications to agencies |
+| A local API and read-only MCP | Remote MCP and a public server |
+
+Free text understands only the region, age, job, business and housing phrases used in the demo. Refreshing the page clears your answers, while workspace records stay in the browser.
+
+## Contributing
+
+Bug reports and ideas are welcome in Korean or English. The [contributing guide](CONTRIBUTING.md) covers how to reproduce issues and run the checks. Please report security problems through the private route in [SECURITY.md](SECURITY.md).
+
+ON:ALL is released under the [MIT License](LICENSE). The [third-party notices](THIRD_PARTY.md) cover dependencies installed separately.
