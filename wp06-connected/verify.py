@@ -156,6 +156,17 @@ async def main():
     async with httpx.AsyncClient(base_url=ORIGIN, timeout=6, trust_env=False) as client:
         await assert_code(client, "GET", "/live", 200)
         await assert_code(client, "GET", "/ready", 200)
+
+        (SIGNALS / "revoke-facts-read").touch()
+        await wait_signal("facts-read-revoked")
+        await assert_code(client, "GET", "/live", 200)
+        unavailable = await assert_code(client, "GET", "/ready", 503)
+        assert unavailable.json()["detail"]["error"] == "storage_unavailable"
+        (SIGNALS / "grant-facts-read").touch()
+        await wait_signal("facts-read-granted")
+        await assert_code(client, "GET", "/ready", 200)
+        print("Readiness requires profile facts SELECT and recovers when restored PASS", flush=True)
+
         for path in ("/docs", "/openapi.json", "/internal/eligibility/youth-rental", "/schema.sql"):
             await assert_code(client, "GET", path, 404)
         await assert_code(client, "GET", f"{BASE}/profiles", 401)

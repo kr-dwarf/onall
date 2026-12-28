@@ -71,6 +71,13 @@ fi
 [[ "$denied" == *"permission denied for table profile_facts"* ]]
 echo "Connected API cannot insert profile facts PASS"
 
+wait_for_signal revoke-facts-read
+admin_sql -c "REVOKE SELECT ON connected.profile_facts FROM connected_api"
+touch "$run_dir/signals/facts-read-revoked"
+wait_for_signal grant-facts-read
+admin_sql -c "GRANT SELECT ON connected.profile_facts TO connected_api"
+touch "$run_dir/signals/facts-read-granted"
+
 wait_for_signal change-fact
 admin_sql -c "UPDATE connected.profile_facts SET value='부산' WHERE account_id='lab-a' AND profile_id='personal-seoul' AND fact='region'"
 touch "$run_dir/signals/fact-changed"
