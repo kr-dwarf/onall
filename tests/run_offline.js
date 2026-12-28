@@ -33,6 +33,13 @@ if (process.argv[2] === "--json") {
             ["아이 돌봄", "welfare"],
             ["집을 구해요", "housing"],
             ["이사할 집", "housing"],
+            ["아이들과 살아요", "welfare"],
+            ["아이와 살 곳", "welfare"],
+            ["아이에게 필요한 지원", "welfare"],
+            ["집값이 부담돼요", "housing"],
+            ["우리집 구해요", "housing"],
+            ["집세가 밀렸어요", "housing"],
+            ["집수리 지원", "housing"],
         ];
         for (const [statement, domains] of statements) {
             assert.equal(readStatement(statement).domains.join(","), domains, statement);

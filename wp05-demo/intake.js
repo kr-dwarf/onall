@@ -37,10 +37,11 @@ let guidedSession = null;
 
 function readStatement(message) {
     const domains = [];
-    if (/복지|지원금|생활비|돌봄|육아|(?<![가-힣])아이(?:들|가|를|의|는|도)?(?![가-힣])|자녀|퇴사|실직/.test(message)) domains.push("welfare");
+    if (/복지|지원금|생활비|돌봄|육아|아이(?!디어|템|콘|돌(?!봄)|스크림|패드|폰|티)|자녀|퇴사|실직/.test(message)) domains.push("welfare");
     if (/취업|일자리|이직|퇴사|구직|직업|실직/.test(message)) domains.push("jobs");
     if (/창업|사업|카페|가게|폐업|소상공인/.test(message)) domains.push("startup");
-    if (/주거|임대|월세|전세|이사|주택|(?<![가-힣])집(?:을|이|은|에|에서|으로|도|만|의|과)?(?![가-힣])/.test(message)) domains.push("housing");
+    const homeMessage = message.replace(/모집|편집|수집|채집|집중|집계|집행|집단|집착/g, "");
+    if (/주거|임대|월세|전세|이사|주택/.test(message) || /집/.test(homeMessage)) domains.push("housing");
 
     const hints = {};
     const region = message.match(/서울|경기|인천|부산|대전|광주/);
