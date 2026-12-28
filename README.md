@@ -54,6 +54,8 @@ cd onall
 python3 onall.py demo
 ```
 
+Use the full checkout for connected mode. A copy created with `onall.py init` contains only the standalone demo.
+
 Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/) in your browser. Without Python, open the file `wp05-demo/index.html` directly.
 
 Select **퇴사 후 창업 준비** (starting a business after leaving a job), or paste the sentence below. Answer **잘 모르겠어요** (I'm not sure) to the age question to see all three kinds of results at once.
@@ -137,6 +139,8 @@ Check the state with `curl --fail --silent http://127.0.0.1:8789/ready`, and sto
 python3 onall.py connected stop --state ../onall-local-state --json
 ```
 
+State made with an earlier connected schema can still be checked and stopped. For `state_schema_outdated`, run `init` in a new state directory. The previous volume is retained.
+
 `stop` keeps the synthetic database and the access codes, so next time you can go straight to `start`. If the port is busy, run `init` with a new state directory outside the project and another port, such as `--port 8791`.
 
 </details>
@@ -172,6 +176,8 @@ bash wp06-connected/verify.sh
 
 </details>
 
+Income/asset bands and home ownership in the demo are synthetic comparisons. Preparation items say what was compared and what you still need to check against the official program. The sample API and MCP keep the version-1 string list `preparation` and add `preparation_details` for the item type and related facts.
+
 ## Architecture
 
 Three paths share one synthetic catalogue. They differ in where the decision is made and where it is stored.
@@ -193,9 +199,9 @@ flowchart TD
 
 <br>
 
-1. **Ask and compare.** [`intake.js`](wp05-demo/intake.js) asks for what is missing, and [`app.js`](wp05-demo/app.js) shows the results, the reasons and the official portal link. The programs live in [`samples.js`](wp05-demo/samples.js), and [`catalog.py`](wp05-demo/catalog.py) reads the same list for Python.
+1. **Ask and compare.** [`intake.js`](wp05-demo/intake.js) asks for what is missing, and [`app.js`](wp05-demo/app.js) shows the results, the reasons and the official portal link. The programs live in [`samples.js`](wp05-demo/samples.js), and [`catalog.py`](wp05-demo/catalog.py) reads the same catalogue for Python. Both modes use its rules. If a program has no recorded rules, the result is UNKNOWN unless the catalogue explicitly marks it unrestricted.
 2. **Choose a profile in connected mode.** [`connected.js`](wp06-connected/connected.js) calls [`api.py`](wp06-connected/api.py), which takes the account from the session opened with the access code. [`domain.py`](wp06-connected/domain.py) loads that account's personal or business profile and passes it to the rule tree. Missing facts can produce `UNKNOWN`.
-3. **Create only on request.** Opening a result or running an assessment stores nothing. When you press **지원 준비하기** (start preparing), the connected API assesses again, checks the publication gate and creates the workspace. The same account, program and profile reuse the existing one. Offline workspaces are stored separately in the browser.
+3. **Create only on request.** Opening a result or running an assessment stores nothing. When you press **지원 준비하기** (start preparing), the connected API assesses again, creates the workspace only if all six publication evidence checks pass. Missing or conflicting evidence blocks the write. The same account, program and profile reuse the existing one. Offline workspaces are stored separately in the browser.
 4. **MCP only reads.** The connected [MCP server](wp06-connected/mcp_connected.py) uses its own credential to call read routes limited to the account. Changes can be made only in the browser.
 
 </details>
@@ -224,7 +230,7 @@ flowchart TD
 - Connected mode runs on an internal network and opens only the screen, on `127.0.0.1`. PostgreSQL has no host port.
 - The database and the browser and MCP credentials stay outside the source folder.
 - `/live` checks that the API is up, and `/ready` also checks the database. During a database outage `/ready` returns 503.
-- Browser sessions live in API memory, so you may need to enter the access code again after an API restart. Saved workspaces remain.
+- Browser sessions live in API memory, so you may need to enter the access code again after an API restart. Saved workspaces remain. The tab shows a reconnect message after a previous sign-in. The intake screen also shows the supported input topics and warns that refreshing clears answers. See the [reused module inventory](wp09-candidate/README.md).
 - The connected MCP runs as a local subprocess and opens no public port.
 
 </details>

@@ -22,6 +22,12 @@ class OfficialPortal(BaseModel):
     url: str
 
 
+class PreparationDetail(BaseModel):
+    text: str
+    kind: Literal["rule", "manual", "mixed"]
+    facts: list[str]
+
+
 class SampleProgram(BaseModel):
     id: str
     title: str
@@ -29,6 +35,7 @@ class SampleProgram(BaseModel):
     summary: str
     sample_conditions: SampleConditions
     preparation: list[str]
+    preparation_details: list[PreparationDetail]
     official_portal: OfficialPortal
 
 

@@ -38,7 +38,7 @@ fi
 product=$("${compose[@]}" ps -q product)
 docker run --rm --name "$container" --network "container:$product" --shm-size 256m \
     -v "$directory:/connected:ro" -v "$ONALL_CONNECTED_SECRETS:/run/secrets:ro" \
-    -v "$run_dir/signals:/signals" "$image" python /connected/verify.py &
+    -v "$directory/../tests:/tests:ro" -v "$run_dir/signals:/signals" "$image" python /connected/verify.py &
 verifier=$!
 
 wait_for_signal() {
@@ -55,6 +55,48 @@ wait_for_signal() {
     done
     return 1
 }
+
+admin_sql() {
+    "${compose[@]}" exec -T profile-db psql -X -v ON_ERROR_STOP=1 -U postgres -d onall_profile "$@"
+}
+
+if denied=$(admin_sql 2>&1 <<'SQL'
+SET ROLE connected_api;
+INSERT INTO connected.profile_facts VALUES ('lab-a', 'personal-seoul', 'test', 'test', 'test');
+SQL
+); then
+    echo "connected_api unexpectedly inserted a profile fact" >&2
+    exit 1
+fi
+[[ "$denied" == *"permission denied for table profile_facts"* ]]
+echo "Connected API cannot insert profile facts PASS"
+
+wait_for_signal change-fact
+admin_sql -c "UPDATE connected.profile_facts SET value='부산' WHERE account_id='lab-a' AND profile_id='personal-seoul' AND fact='region'"
+touch "$run_dir/signals/fact-changed"
+wait_for_signal restore-fact
+admin_sql -c "UPDATE connected.profile_facts SET value='서울' WHERE account_id='lab-a' AND profile_id='personal-seoul' AND fact='region'"
+touch "$run_dir/signals/fact-restored"
+wait_for_signal delete-fact
+admin_sql -c "DELETE FROM connected.profile_facts WHERE account_id='lab-a' AND profile_id='personal-seoul' AND fact='region'"
+touch "$run_dir/signals/fact-deleted"
+wait_for_signal unknown-fact
+admin_sql -c "INSERT INTO connected.profile_facts VALUES ('lab-a', 'personal-seoul', 'region', 'out-of-catalogue', 'synthetic-seed-v1')"
+touch "$run_dir/signals/fact-unknown"
+wait_for_signal reset-fact
+admin_sql -c "UPDATE connected.profile_facts SET value='서울' WHERE account_id='lab-a' AND profile_id='personal-seoul' AND fact='region'"
+touch "$run_dir/signals/fact-reset"
+
+wait_for_signal block-publication
+before=$(admin_sql -At -c "SELECT (SELECT count(*) FROM connected.workspaces), (SELECT count(*) FROM connected.creation_keys), (SELECT count(*) FROM connected.events)")
+admin_sql -c "UPDATE connected.profile_facts SET source='' WHERE account_id='lab-a' AND profile_id='personal-seoul' AND fact='region'"
+touch "$run_dir/signals/publication-blocked"
+wait_for_signal check-blocked-write
+after=$(admin_sql -At -c "SELECT (SELECT count(*) FROM connected.workspaces), (SELECT count(*) FROM connected.creation_keys), (SELECT count(*) FROM connected.events)")
+[[ "$before" == "$after" ]]
+admin_sql -c "UPDATE connected.profile_facts SET source='synthetic-seed-v1' WHERE account_id='lab-a' AND profile_id='personal-seoul' AND fact='region'"
+touch "$run_dir/signals/publication-restored"
+echo "Publication rejection returns HTTP 409 and leaves all three tables unchanged PASS"
 
 wait_for_signal stop-db
 "${compose[@]}" stop profile-db

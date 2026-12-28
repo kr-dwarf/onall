@@ -39,8 +39,6 @@ python3 onall.py demo
 
 `doctor --json`과 `init ./새경로 --json`은 자동화용입니다. JSON의 `ok`와 성공 0·실패 1 종료 코드를 사용하세요.
 
-전체 작업실을 받은 Linux/WSL 환경에서는 `python3 onall.py doctor --mode server --json`으로 기본 도구를 확인한 뒤 `python3 onall.py prepare-server ./onall-server --json`으로 WP-09 배포 폴더를 준비할 수 있습니다. 별도 후보 체크아웃을 쓸 때는 `--source`로 지정합니다. 이 명령은 Docker 기동이나 DB 복원 없이 파일과 로컬 시크릿만 준비합니다. JSON에는 시크릿 값을 내보내지 않습니다. 기동과 DB 준비 순서는 배포 폴더의 README 및 작업실 WP-06·WP-09 안내를 사용하세요.
-
 ### 선택형 샘플 API·MCP
 
 ```sh

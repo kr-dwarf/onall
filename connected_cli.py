@@ -12,12 +12,13 @@ from urllib.error import URLError
 from urllib.request import ProxyHandler, build_opener
 
 DIRECTORY = Path(__file__).resolve().parent / "wp06-connected"
+STATE_SCHEMA = 2
 SECRET_NAMES = ("bootstrap_password", "connected_db_password", "browser_a", "browser_b", "mcp_a", "mcp_b")
 HTTP_CLIENT = build_opener(ProxyHandler({}))
 
 
 def initialize(state, port):
-    config = {"project": f"onall-local-{secrets.token_hex(6)}", "port": port}
+    config = {"project": f"onall-local-{secrets.token_hex(6)}", "port": port, "schema": STATE_SCHEMA}
     state.mkdir(mode=0o700)
     credentials = state / "secrets"
     credentials.mkdir(mode=0o700)
@@ -102,6 +103,10 @@ def main(arguments):
         if args.action == "mcp":
             return compose(state, config, ["run", "--rm", "--no-deps", "-T", "mcp"])
         if args.action == "start":
+            if type(config.get("schema")) is not int or config["schema"] != STATE_SCHEMA:
+                print("기존 연결 상태 형식이 달라요. 새 폴더에서 connected init을 실행하세요.", file=sys.stderr)
+                result["error"] = "state_schema_outdated"
+                return report(result, True) if args.json else 1
             if compose(state, config, ["up", "-d", "--build", "--wait", "--wait-timeout", "90"], args.json):
                 raise ValueError("start_failed")
         if args.action == "stop":

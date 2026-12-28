@@ -1,8 +1,8 @@
 "use strict";
 
 const DEMO_PROFILES = [
-    { id: "personal-seoul", label: "가상 개인 프로필", region: "서울", age: "young" },
-    { id: "business-busan", label: "가상 사업 프로필", region: "부산", age: "adult" },
+    { id: "personal-seoul", label: "가상 개인 프로필", region: "서울", age: "young", employment: "seeking", business: "unregistered", income_asset: "within", home_ownership: "none" },
+    { id: "business-busan", label: "가상 사업 프로필", region: "부산", age: "adult", employment: "working", business: "registered", income_asset: "over", home_ownership: "own" },
 ];
 const WORKSPACE_STATES = [
     { id: "preparing", label: "준비 중", nextAction: "신청 가능으로 표시" },
@@ -24,10 +24,11 @@ function workspaceRoute(program, profile) {
 
 function assessDemoProfile(program, profile) {
     if (!profile) return "UNKNOWN";
-    const evidence = conditions(program, profile);
-    if (evidence.some((item) => item.state === "범위 밖")) return "NO_MATCH";
-    if (evidence.some((item) => item.kind === "review")) return "UNKNOWN";
-    return "MATCH";
+    return guidedStatus(sampleEvidence(program, profile)).decision;
+}
+
+function checkNotice(kind) {
+    return kind === "rule" ? "예시 기준으로 비교함" : "직접 확인";
 }
 
 function readWorkspace(program, profile) {
@@ -77,7 +78,7 @@ function createWorkspace(program, profile) {
             region: profile.region,
             age: profile.age,
         },
-        checklist: program.checks.map((text, id) => ({ id, text, provenance: "AI_SUGGESTED" })),
+        checklist: program.checks.map((item, id) => ({ ...item, id, provenance: "AI_SUGGESTED" })),
         events: [{ type: "created", at: new Date().toISOString() }],
     });
 }
@@ -281,7 +282,7 @@ function renderWorkspace(program, profile, workspace) {
         check.disabled = state.stage >= 2;
         check.addEventListener("change", () => persist({ type: check.checked ? "checked" : "unchecked", item: item.id }, check));
         const label = node("label");
-        label.append(check, node("span", "", item.text), node("small", "status-chip neutral", "샘플 제안"));
+        label.append(check, node("span", "", item.text), node("small", "check-notice", checkNotice(item.kind ?? program.checks[item.id]?.kind)));
         const row = node("li");
         row.append(label);
         checklist.append(row);

@@ -14,6 +14,20 @@ def load_catalog():
     catalog, end = json.JSONDecoder().raw_decode(literal)
     if catalog.get("version") != 1 or not literal[end:].startswith(";"):
         raise ValueError("Unsupported ON:ALL sample catalogue")
+    for program in catalog["programs"]:
+        if program.get("unrestricted") and any(program[key] for key in ("regions", "ages", "rules")):
+            raise ValueError(f"Unrestricted program has rules: {program['id']}")
+        active = {rule["fact"] for rule in program["rules"] if rule["values"]}
+        active.update(fact for fact, field in (("region", "regions"), ("age", "ages")) if program[field])
+        checks = program.get("checks")
+        if not isinstance(checks, list) or len(checks) != 2:
+            raise ValueError(f"Expected two preparation items: {program['id']}")
+        for check in checks:
+            kind, facts = check.get("kind"), check.get("facts")
+            if (not check.get("text") or kind not in {"rule", "manual", "mixed"} or not isinstance(facts, list)
+                    or (kind == "manual" and facts) or (kind != "manual" and not facts)
+                    or not set(facts) <= active):
+                raise ValueError(f"Invalid preparation item: {program['id']}")
     return catalog
 
 
@@ -33,7 +47,8 @@ def sample_catalog(category=None, program_id=None):
             "category": item["category"],
             "summary": item["description"],
             "sample_conditions": {"regions": item["regions"], "age_groups": item["ages"]},
-            "preparation": item["checks"],
+            "preparation": [check["text"] for check in item["checks"]],
+            "preparation_details": item["checks"],
             "official_portal": catalog["sources"][item["category"]],
         })
     return {"schema_version": 1, "mode": "sample", "programs": programs}

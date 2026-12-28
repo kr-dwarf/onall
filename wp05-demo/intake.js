@@ -17,27 +17,31 @@ const INTAKE_QUESTIONS = {
         title: "현재 사업자등록이 되어 있나요?",
         options: { unregistered: "아직 등록 전이에요", registered: "등록했어요", closed: "폐업 후 다시 준비 중이에요" },
     },
+    income_asset: {
+        label: "소득·자산",
+        title: "가구 소득·자산이 예시 기준에 해당하나요?",
+        options: { within: "예시 기준 이내", over: "예시 기준 초과" },
+    },
+    home_ownership: {
+        label: "주택 보유",
+        title: "가구에 보유한 주택이 있나요?",
+        options: { none: "무주택", own: "주택 있음" },
+    },
     housing: {
         label: "주거 지원",
         title: "어떤 주거 지원을 우선 볼까요?",
         options: { rental: "임대주택", costs: "월세·주거비" },
     },
 };
-const GUIDED_RULES = {
-    "idea-mentoring": { key: "business", label: "사업자등록", values: ["unregistered", "closed"] },
-    "business-coaching": { key: "business", label: "사업자등록", values: ["registered"] },
-    "startup-space": { key: "business", label: "사업자등록", values: ["registered"] },
-    "career-return": { key: "employment", label: "구직 상태", values: ["seeking"] },
-    "job-coaching": { key: "employment", label: "구직 상태", values: ["seeking"] },
-};
 let guidedSession = null;
 
 function readStatement(message) {
     const domains = [];
-    if (/복지|지원금|생활비|돌봄|육아|아이|자녀|퇴사|실직/.test(message)) domains.push("welfare");
+    if (/복지|지원금|생활비|돌봄|육아|아이(?!디어|템|콘|돌(?!봄)|스크림|패드|폰|티)|자녀|퇴사|실직/.test(message)) domains.push("welfare");
     if (/취업|일자리|이직|퇴사|구직|직업|실직/.test(message)) domains.push("jobs");
     if (/창업|사업|카페|가게|폐업|소상공인/.test(message)) domains.push("startup");
-    if (/주거|임대|월세|전세|이사|주택|집/.test(message)) domains.push("housing");
+    const homeMessage = message.replace(/모집|편집|수집|채집|집중|집계|집행|집단|집착/g, "");
+    if (/주거|임대|월세|전세|이사|주택/.test(message) || /집/.test(homeMessage)) domains.push("housing");
 
     const hints = {};
     const region = message.match(/서울|경기|인천|부산|대전|광주/);
@@ -56,7 +60,8 @@ function readStatement(message) {
     const required = ["region", "age"];
     if (domains.includes("jobs")) required.push("employment");
     if (domains.includes("startup")) required.push("business");
-    if (domains.includes("housing")) required.push("housing");
+    if (domains.includes("welfare") || domains.includes("housing")) required.push("income_asset");
+    if (domains.includes("housing")) required.push("home_ownership", "housing");
     return { domains, required, hints, facts: {}, programs: [] };
 }
 
@@ -88,27 +93,36 @@ function configureIntake() {
     }
 }
 
-function guidedEvidence(program) {
-    const facts = guidedSession.facts;
-    const evaluated = conditions(program, { region: facts.region, age: facts.age });
-    const rule = GUIDED_RULES[program.id];
-    if (!rule) return evaluated;
-    const answer = facts[rule.key];
-    let comparison = { kind: "review", state: "입력 필요", explanation: "이 샘플에 필요한 조건을 아직 확인하지 못했어요." };
-    if (answer) {
-        const matches = rule.values.includes(answer);
-        const given = INTAKE_QUESTIONS[rule.key].options[answer];
-        comparison = matches
-            ? { kind: "match", state: "일치", explanation: `‘${given}’라고 답한 조건이 이 샘플에 포함돼요.` }
-            : { kind: "review", state: "범위 밖", explanation: `‘${given}’라고 답한 조건은 이 샘플 범위 밖이에요.` };
+function sampleEvidence(program, facts) {
+    const rules = [
+        { fact: "region", values: program.regions },
+        { fact: "age", values: program.ages },
+        ...program.rules,
+    ].filter(({ values }) => values.length);
+    if (!rules.length) {
+        return [program.unrestricted
+            ? { label: "적용 조건", state: "범위 전체", kind: "neutral", explanation: "이 샘플은 별도 제한이 없어요." }
+            : { label: "적용 조건", state: "입력 필요", kind: "review", explanation: "이 샘플의 판정 기준은 추가 확인이 필요해요." }];
     }
-    return [...evaluated, { label: rule.label, ...comparison }];
+    return rules.map(({ fact, values }) => {
+        const { label, options } = INTAKE_QUESTIONS[fact];
+        const value = facts[fact];
+        const range = values.map((allowed) => options[allowed]).join(", ");
+        if (!Object.hasOwn(options, value)) return { label, state: "입력 필요", kind: "review", explanation: `샘플 조건은 ${range}입니다. 아직 확인하지 않았어요.` };
+        const selected = options[value] || value;
+        if (values.includes(value)) return { label, state: "일치", kind: "match", explanation: `‘${selected}’ 조건이 이 샘플에 포함돼요.` };
+        return { label, state: "범위 밖", kind: "review", explanation: `‘${selected}’는 샘플 범위(${range})에 포함되지 않아요.` };
+    });
+}
+
+function guidedEvidence(program) {
+    return sampleEvidence(program, guidedSession.facts);
 }
 
 function guidedStatus(items) {
-    if (items.some(({ state }) => state === "범위 밖")) return { label: "샘플 조건 미충족", kind: "review", rank: 2 };
-    if (items.some(({ kind }) => kind === "review")) return { label: "추가 확인 필요", kind: "review", rank: 1 };
-    return { label: "샘플 조건 일치", kind: "match", rank: 0 };
+    if (items.some(({ state }) => state === "범위 밖")) return { decision: "NO_MATCH", label: "샘플 조건 미충족", kind: "review", rank: 2 };
+    if (items.some(({ kind }) => kind === "review")) return { decision: "UNKNOWN", label: "추가 확인 필요", kind: "review", rank: 1 };
+    return { decision: "MATCH", label: "샘플 조건 일치", kind: "match", rank: 0 };
 }
 
 function showIntakeContent(heading, content, backLabel = "← 지원 탐색으로", backTarget = "#explore") {
@@ -204,7 +218,8 @@ function renderIntake(route) {
         });
         const actions = node("div", "guided-answers");
         actions.append(accept, skip);
-        panel.append(heading, node("p", "guided-verification", known.join(" · ")), actions);
+        panel.append(heading, node("p", "section-note", "새로고침하면 답변이 사라져요."),
+            node("p", "guided-verification", known.join(" · ")), actions);
         showIntakeContent(heading, panel);
         return;
     }
@@ -216,7 +231,10 @@ function renderIntake(route) {
     const question = INTAKE_QUESTIONS[key];
     const heading = node("h1", "", question.title);
     const panel = node("div", "guided-panel");
-    panel.append(heading);
+    panel.append(heading, node("p", "section-note", "새로고침하면 답변이 사라져요."));
+    if (key === "income_asset" || key === "home_ownership") {
+        panel.append(node("p", "section-note", "시연용 예시 구간이에요. 실제 금액과 자격 기준은 공식 안내를 확인해 주세요."));
+    }
     const proposed = session.hints[key];
     if (proposed) {
         panel.append(node("p", "section-note", `입력에서 ‘${question.options[proposed]}’로 읽었어요. 맞는 답을 선택해 주세요.`));

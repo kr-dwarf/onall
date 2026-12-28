@@ -75,6 +75,7 @@ nav > * { display: inline-flex; align-items: center; font-size: 14px; font-weigh
 .intake-form label { display: block; margin-bottom: 5px; font-size: 14px; font-weight: 750; }
 .intake-form textarea, .guided-answer-form input { display: block; width: 100%; padding: 10px; color: #122b25; background: #fcfdfc; border: 1px solid #cddbd3; border-radius: 9px; font: inherit; }
 .intake-form textarea { resize: vertical; min-height: 73px; }
+.hero .intake-scope { margin: 6px 0; color: var(--muted); font-size: 13px; }
 .intake-submit-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
 .intake-submit-row span { color: var(--muted); font-size: 13px; }
 .intake-submit-row .primary-button span { color: inherit; }
@@ -237,6 +238,9 @@ nav > * { display: inline-flex; align-items: center; font-size: 14px; font-weigh
 .evidence-row p, .checks-list { color: var(--muted); font-size: 14px; line-height: 1.6; }
 .evidence-row p { margin-top: 4px; }
 .checks-list { display: grid; gap: 5px; padding-left: 17px; }
+.check-notice { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.workspace-checklist .check-notice { grid-column: 2; }
+
 .source-name { display: block; margin-top: 12px; }
 .source-note { margin-bottom: 13px; }
 .preparation-panel { margin-top: 15px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 16px; align-items: end; }
@@ -266,7 +270,7 @@ nav > * { display: inline-flex; align-items: center; font-size: 14px; font-weigh
 .workspace-list-next { grid-column: 1 / -1; color: var(--green-dark); font-size: 14px; }
 .workspace-checklist, .workspace-progress, .workspace-history { list-style: none; padding: 0; margin: 12px 0 0; }
 .workspace-checklist li, .workspace-history li { border-top: 1px solid var(--line); }
-.workspace-checklist label { display: grid; grid-template-columns: auto 1fr auto; gap: 9px; align-items: center; min-height: 46px; font-size: 14px; }
+.workspace-checklist label { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 9px; align-items: center; min-height: 46px; font-size: 14px; }
 .workspace-checklist input { width: 17px; height: 17px; margin: 0 3px 0 0; accent-color: var(--green); }
 .workspace-progress { display: flex; flex-wrap: wrap; gap: 6px; }
 .workspace-progress li { background: #edf2ef; color: var(--muted); border-radius: 999px; padding: 5px 8px; font-size: 12px; }

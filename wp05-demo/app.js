@@ -22,16 +22,7 @@ function icon(category) {
 }
 
 function conditions(program, context = filters) {
-    return [
-        { label: "지역", options: program.regions, selected: context.region },
-        { label: "연령대", options: program.ages.map((age) => AGE_GROUPS[age]), selected: AGE_GROUPS[context.age] || "" },
-    ].map(({ label, options, selected }) => {
-        if (!options.length) return { label, state: "범위 전체", kind: "neutral", explanation: "이 샘플에는 별도 제한이 없어요." };
-        const range = options.join(", ");
-        if (!selected) return { label, state: "입력 필요", kind: "review", explanation: `샘플 조건은 ${range}입니다. 아직 선택하지 않았어요.` };
-        if (options.includes(selected)) return { label, state: "일치", kind: "match", explanation: `선택한 ${selected} 조건이 이 샘플에 포함돼요.` };
-        return { label, state: "범위 밖", kind: "review", explanation: `선택한 ${selected}는 이 샘플 범위(${range})에 포함되지 않아요.` };
-    });
+    return sampleEvidence(program, context);
 }
 
 function isVisible(program) {
@@ -49,7 +40,7 @@ function resultCard(program) {
     const evaluated = conditions(program);
     let status = { kind: "neutral", label: "별도 제한 없음" };
     if (evaluated.some((item) => item.kind === "review")) {
-        status = { kind: "review", label: "조건 확인" };
+        status = { kind: "review", label: "추가 확인 필요" };
     } else if (evaluated.some((item) => item.kind === "match")) {
         status = { kind: "match", label: "샘플 조건 일치" };
     }
@@ -150,7 +141,11 @@ function renderDetail(program, fromIntake = false) {
         evidence.append(row);
     }
     const checks = node("ul", "checks-list");
-    for (const check of program.checks) checks.append(node("li", "", check));
+    for (const check of program.checks) {
+        const item = node("li", "", check.text);
+        item.append(node("small", "check-notice", checkNotice(check.kind)));
+        checks.append(item);
+    }
 
     const columns = node("div", "detail-columns");
     const evidenceNote = fromIntake ? "상황에서 확인한 조건을 이 합성 예시의 기준과 비교했어요." : "탐색에서 선택한 검색 조건을 이 샘플의 기준과 비교했어요.";
@@ -164,7 +159,10 @@ function renderDetail(program, fromIntake = false) {
     }
     const side = node("div", "detail-sidebar");
     side.append(detailSection("공식 출처", [node("strong", "source-name", source.name), node("p", "section-note", source.agency), node("p", "section-note source-note", "이 카드는 시연용 예시입니다. 실제 공고와 요건은 공식 사이트에서 확인하세요."), sourceLink]));
-    side.append(detailSection("신청 전 확인할 조건", [checks]));
+    side.append(detailSection("신청 전 확인할 조건", [
+        node("p", "section-note", "시연용 예시 구간과 비교했어요. 실제 자격과 금액 기준은 공식 안내를 확인하세요."),
+        checks,
+    ]));
     columns.append(side);
     const status = fromIntake ? guidedStatus(evaluated) : null;
     if (status) label.append(node("span", `status-chip ${status.kind}`, status.label));

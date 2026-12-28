@@ -34,6 +34,13 @@ def check_initialisation():
         assert (target / "wp05-demo" / "index.html").is_file()
         copied = [sys.executable, str(target / "onall.py"), "doctor", "--json"]
         assert json.loads(subprocess.check_output(copied, timeout=20))["ok"]
+        copied_cli = copied[:2]
+        result = subprocess.run([*copied_cli, "connected"], capture_output=True, text=True, timeout=20)
+        assert result.returncode == 1 and not result.stdout
+        assert result.stderr.strip() == "이 복사본에는 연결 모드가 없어요. 전체 저장소에서 실행하세요."
+        result = subprocess.run([*copied_cli, "connected", "--json"], capture_output=True, text=True, timeout=20)
+        assert result.returncode == 1 and not result.stderr
+        assert json.loads(result.stdout) == {"schema_version": 1, "ok": False, "error": "connected_not_included"}
 
 
 def read(url, expected=200):
@@ -73,6 +80,13 @@ def preview(*options):
                     os.killpg(process.pid, signal.SIGKILL)
 
 
+def assert_preparation(body):
+    assert body["schema_version"] == 1
+    program = body["programs"][0]
+    assert program["preparation"] == [item["text"] for item in program["preparation_details"]]
+    assert [item["kind"] for item in program["preparation_details"]] == ["rule", "mixed"]
+
+
 def check_http():
     with preview() as root:
         assert b"ON:ALL" in read(root)
@@ -84,6 +98,7 @@ def check_http():
         assert all(program["category"] == "jobs" for program in body["programs"])
         detail = json.loads(read(f"{root}/v1/catalog/youth-rental"))
         assert [program["id"] for program in detail["programs"]] == ["youth-rental"]
+        assert_preparation(detail)
         read(f"{root}/v1/catalog?category=unknown", expected=400)
         read(f"{root}/v1/catalog/unknown-program", expected=404)
 
@@ -98,6 +113,7 @@ async def check_mcp():
             result = await session.call_tool("get_program", {"program_id": "youth-rental"})
             assert not result.isError, result
             assert result.structuredContent["programs"][0]["id"] == "youth-rental"
+            assert_preparation(result.structuredContent)
 
 
 if __name__ == "__main__":
