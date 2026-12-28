@@ -139,6 +139,8 @@ Check the state with `curl --fail --silent http://127.0.0.1:8789/ready`, and sto
 python3 onall.py connected stop --state ../onall-local-state --json
 ```
 
+State made with an earlier connected schema can still be checked and stopped. For `state_schema_outdated`, run `init` in a new state directory. The previous volume is retained.
+
 `stop` keeps the synthetic database and the access codes, so next time you can go straight to `start`. If the port is busy, run `init` with a new state directory outside the project and another port, such as `--port 8791`.
 
 </details>

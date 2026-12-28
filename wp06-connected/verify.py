@@ -40,6 +40,24 @@ async def assert_code(client, method, path, expected, *, headers=None, json=None
     return reply
 
 
+async def verify_live_facts(client, login):
+    assessment = {"program_id": "idea-mentoring", "profile_id": "personal-seoul"}
+    for outcome, request, applied in (
+        ("MATCH", "change-fact", "fact-changed"),
+        ("NO_MATCH", "restore-fact", "fact-restored"),
+        ("MATCH", "delete-fact", "fact-deleted"),
+        ("UNKNOWN", "unknown-fact", "fact-unknown"),
+        ("UNKNOWN", "reset-fact", "fact-reset"),
+        ("MATCH", None, None),
+    ):
+        result = await assert_code(client, "POST", f"{BASE}/assessment", 200, headers=login, json=assessment)
+        assert result.json()["decision"] == outcome, result.json()
+        if request:
+            (SIGNALS / request).touch()
+            await wait_signal(applied)
+    print("Live profile facts, missing and unknown values PASS", flush=True)
+
+
 async def use_browser(engine, *, create):
     browser = await engine.launch()
     page = await browser.new_page(viewport={"width": 390 if create else 1440, "height": 900})
@@ -107,6 +125,8 @@ async def main():
         long_body = await client.post(f"{BASE}/session", headers={"Origin": ORIGIN}, json={"ticket": "0" * 17000})
         assert long_body.status_code == 413
         print("API admission, role separation, profile ownership and negative assessments PASS", flush=True)
+
+        await verify_live_facts(client, first)
 
         async with async_playwright() as browsers:
             chromium, browser_page = await use_browser(browsers.chromium, create=True)

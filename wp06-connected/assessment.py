@@ -5,8 +5,13 @@ from hashlib import sha256
 
 from app.eligibility.rule_tree import RuleLeaf, RuleNode, RuleOperator, evaluate_rule_tree
 from app.eligibility.unified_contract import EligibilityDecision
+from catalog import load_catalog
 
 RULE_LABELS = {"region": "지역", "age": "연령대", "business": "사업자등록", "employment": "구직 상태"}
+
+
+catalogue = load_catalog()
+FACT_VALUES = {**catalogue["factValues"], "age": tuple(catalogue["ageGroups"])}
 
 
 def fingerprint(value):
@@ -26,7 +31,7 @@ def assess(program, profile_id, facts):
     items = []
     for key, allowed in rules:
         value = facts.get(key)
-        decision = EligibilityDecision.UNKNOWN if not value else (
+        decision = EligibilityDecision.UNKNOWN if value not in FACT_VALUES.get(key, ()) else (
             EligibilityDecision.MATCH if value in allowed else EligibilityDecision.NO_MATCH
         )
         leaves.append(RuleLeaf(key, decision))

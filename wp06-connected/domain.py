@@ -28,12 +28,6 @@ from catalog import load_catalog
 
 CATALOG = {item["id"]: item for item in load_catalog()["programs"]}
 STAGES = list(WorkspaceLifecycle)
-PROFILE_FACTS = {
-    "personal-seoul": {"region": "서울", "age": "young", "employment": "seeking", "business": "unregistered"},
-    "business-seoul": {"region": "서울", "age": "young", "employment": "working", "business": "registered"},
-    "personal-busan": {"region": "부산", "age": "adult", "employment": "seeking"},
-    "business-busan": {"region": "부산", "age": "adult", "employment": "working", "business": "registered"},
-}
 
 
 def connect(**kwargs):
@@ -76,14 +70,24 @@ def get_program(program_id):
     return CATALOG[program_id]
 
 
+def read_profile_facts(account, profile_id):
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT fact, value, source FROM connected.profile_facts WHERE account_id=%s AND profile_id=%s",
+            (account, profile_id),
+        )
+        return {fact: {"value": value, "source": source} for fact, value, source in rows}
+
+
 def evaluate(account, program_id, profile_id):
     program = get_program(program_id)
     profiles = own_profiles(account)
     try:
         context = pin_personal_context(profiles) if profiles.personal.profile_id == profile_id else pin_business_context(profiles, profile_id)
-        facts = PROFILE_FACTS[context.profile_id]
     except LookupError:
         raise Missing("profile_not_found") from None
+    records = read_profile_facts(account, context.profile_id)
+    facts = {key: record["value"] for key, record in records.items()}
     result, evidence, basis_data = assess(program, context.profile_id, facts)
     projection = {"mode": "isolated-fixtures", "decision": result.decision.value, "evidence": evidence}
     return program, context, result, basis_data, projection

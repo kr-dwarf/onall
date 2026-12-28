@@ -96,7 +96,7 @@ function sampleEvidence(program, facts) {
         const { label, options } = INTAKE_QUESTIONS[fact];
         const value = facts[fact];
         const range = values.map((allowed) => options[allowed]).join(", ");
-        if (!value) return { label, state: "입력 필요", kind: "review", explanation: `샘플 조건은 ${range}입니다. 아직 확인하지 않았어요.` };
+        if (!Object.hasOwn(options, value)) return { label, state: "입력 필요", kind: "review", explanation: `샘플 조건은 ${range}입니다. 아직 확인하지 않았어요.` };
         const selected = options[value] || value;
         if (values.includes(value)) return { label, state: "일치", kind: "match", explanation: `‘${selected}’ 조건이 이 샘플에 포함돼요.` };
         return { label, state: "범위 밖", kind: "review", explanation: `‘${selected}’는 샘플 범위(${range})에 포함되지 않아요.` };

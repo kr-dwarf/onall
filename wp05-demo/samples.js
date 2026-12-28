@@ -16,6 +16,11 @@ const SAMPLE_CATALOG = {
         "housing": {"name":"주거","description":"임대주택·주거비"}
     },
     "ageGroups": {"teen":"18세 이하","young":"19–34세","adult":"35–64세","senior":"65세 이상"},
+    "factValues": {
+        "region": ["서울", "경기", "인천", "부산", "대전", "광주", "기타"],
+        "employment": ["seeking", "working"],
+        "business": ["unregistered", "registered", "closed"]
+    },
     "programs": [
         {"id":"living-cost","category":"welfare","title":"생활비·공과금 지원","description":"갑작스러운 지출로 생활이 어려울 때 확인할 수 있는 생계 지원 예시예요.","regions":[],"ages":[],"checks":["가구 소득과 재산","위기 사유와 증빙 서류"],"tags":["생활비","공과금","긴급"],"rules":[]},
         {"id":"youth-training","category":"jobs","title":"청년 직업훈련 지원","description":"취업을 준비하면서 직무 교육을 받고 싶은 청년을 위한 훈련 지원 예시예요.","regions":[],"ages":["young"],"checks":["구직 등록 또는 재직 상태","훈련 과정별 신청 기간과 참여 요건"],"tags":["직업훈련","청년","취업"],"rules":[]},

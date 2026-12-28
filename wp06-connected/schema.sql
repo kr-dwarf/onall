@@ -1,5 +1,14 @@
 CREATE SCHEMA connected;
 
+CREATE TABLE connected.profile_facts (
+    account_id text NOT NULL,
+    profile_id text NOT NULL,
+    fact text NOT NULL,
+    value text NOT NULL,
+    source text NOT NULL,
+    PRIMARY KEY (account_id, profile_id, fact)
+);
+
 CREATE TABLE connected.workspaces (
     id uuid PRIMARY KEY,
     account_id text NOT NULL,

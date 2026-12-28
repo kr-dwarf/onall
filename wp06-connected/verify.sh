@@ -56,6 +56,37 @@ wait_for_signal() {
     return 1
 }
 
+admin_sql() {
+    "${compose[@]}" exec -T profile-db psql -X -v ON_ERROR_STOP=1 -U postgres -d onall_profile "$@"
+}
+
+if denied=$(admin_sql 2>&1 <<'SQL'
+SET ROLE connected_api;
+INSERT INTO connected.profile_facts VALUES ('lab-a', 'personal-seoul', 'test', 'test', 'test');
+SQL
+); then
+    echo "connected_api unexpectedly inserted a profile fact" >&2
+    exit 1
+fi
+[[ "$denied" == *"permission denied for table profile_facts"* ]]
+echo "Connected API cannot insert profile facts PASS"
+
+wait_for_signal change-fact
+admin_sql -c "UPDATE connected.profile_facts SET value='부산' WHERE account_id='lab-a' AND profile_id='personal-seoul' AND fact='region'"
+touch "$run_dir/signals/fact-changed"
+wait_for_signal restore-fact
+admin_sql -c "UPDATE connected.profile_facts SET value='서울' WHERE account_id='lab-a' AND profile_id='personal-seoul' AND fact='region'"
+touch "$run_dir/signals/fact-restored"
+wait_for_signal delete-fact
+admin_sql -c "DELETE FROM connected.profile_facts WHERE account_id='lab-a' AND profile_id='personal-seoul' AND fact='region'"
+touch "$run_dir/signals/fact-deleted"
+wait_for_signal unknown-fact
+admin_sql -c "INSERT INTO connected.profile_facts VALUES ('lab-a', 'personal-seoul', 'region', 'out-of-catalogue', 'synthetic-seed-v1')"
+touch "$run_dir/signals/fact-unknown"
+wait_for_signal reset-fact
+admin_sql -c "UPDATE connected.profile_facts SET value='서울' WHERE account_id='lab-a' AND profile_id='personal-seoul' AND fact='region'"
+touch "$run_dir/signals/fact-reset"
+
 wait_for_signal stop-db
 "${compose[@]}" stop profile-db
 touch "$run_dir/signals/db-down"

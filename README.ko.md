@@ -120,6 +120,8 @@ python3 onall.py connected status --state ../onall-local-state --json
 python3 onall.py connected stop --state ../onall-local-state --json
 ```
 
+이전 연결 상태도 조회하고 중지할 수 있습니다. 시작 시 `state_schema_outdated`가 나오면 새 상태 폴더로 `init`을 실행하세요. 이전 볼륨은 보관됩니다.
+
 `stop`을 해도 가상 DB와 접속 코드는 남으므로 다음에는 `start`부터 하면 됩니다. 포트가 사용 중이면 프로젝트 바깥의 새 상태 폴더로 `init`을 실행하면서 `--port 8791`처럼 다른 포트를 지정하세요.
 
 </details>
