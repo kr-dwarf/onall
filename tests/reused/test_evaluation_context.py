@@ -146,3 +146,7 @@ class EvaluationContextContractTests(unittest.TestCase):
             tuple(d.dependency_id for d in dependencies),
             ("fact-a", "fact-b"),
         )
+
+    def test_dependency_builder_rejects_duplicate_ids(self):
+        with self.assertRaisesRegex(ValueError, "dependency ids must be unique"):
+            build_dependency_versions((DependencyVersion("catalogue", "1"), DependencyVersion("catalogue", "2")))

@@ -128,3 +128,8 @@ class SourceChangeContractTests(unittest.TestCase):
     def test_meaningful_change_requires_warning(self):
         with self.assertRaises(ValueError):
             change(warning_ref=None)
+
+    def test_meaningful_change_with_complete_evidence_is_accepted(self):
+        assessment = change()
+        self.assertTrue(assessment.content_changed)
+        self.assertTrue(assessment.meaningful_change)

@@ -70,11 +70,12 @@ async def verify_expected_assessments(client, first, second):
     print("Connected API assessment matrix (four profiles, 48 results) PASS", flush=True)
 
 
-async def verify_checklist_layout(page):
-    await expect(page.get_by_text("예시 기준으로 비교함", exact=True).first).to_be_visible()
-    await expect(page.get_by_text("직접 확인", exact=True).first).to_be_visible()
+async def verify_checklist_layout(page, container):
+    checklist = page.locator(container)
+    await expect(checklist.get_by_text("예시 기준으로 비교함", exact=True).first).to_be_visible()
+    await expect(checklist.get_by_text("직접 확인", exact=True).first).to_be_visible()
     assert await page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-    assert await page.locator(".check-notice:visible").evaluate_all(
+    assert await checklist.locator("li, label, label span, .check-notice").evaluate_all(
         "items => items.every(item => item.scrollWidth <= item.clientWidth)"
     )
 
@@ -87,7 +88,7 @@ async def use_browser(engine, *, create):
     page.on("pageerror", lambda error: failures.append(str(error)))
     page.on("request", lambda request: requests.append(request.url))
     await page.goto(f"{ORIGIN}/#detail/youth-rental")
-    await verify_checklist_layout(page)
+    await verify_checklist_layout(page, ".detail-sidebar .checks-list")
     await page.get_by_label("격리 계정 접속 코드").fill(secret("browser_a"))
     await page.get_by_role("button", name="격리 계정 연결").click()
     await page.get_by_label("서버 프로필").select_option("personal-seoul")
@@ -110,6 +111,8 @@ async def use_browser(engine, *, create):
         await page.get_by_role("link", name="내 신청 스페이스", exact=True).click()
         await page.get_by_role("link", name="청년 공공임대주택 신청함").click()
         await expect(page.get_by_text("상태 변경 · 신청함")).to_be_visible()
+    await verify_checklist_layout(page, ".workspace-checklist")
+    print(f"Workspace checklist at {page.viewport_size['width']}px PASS", flush=True)
     assert not failures, failures
     assert all(url.startswith(ORIGIN) for url in requests), requests
     return browser, page

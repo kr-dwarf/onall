@@ -7,7 +7,7 @@ from typing import Optional
 from app.eligibility.publication_gate import PublicationCheckKind as Kind, PublicationGateCheck
 from app.eligibility.unified_contract import EligibilityDecision
 from app.security.evidence_controls import GateStatus
-from assessment import assess, fingerprint, program_rules
+from assessment import FACT_VALUES, assess, fingerprint, program_rules
 
 RULE_SOURCE_VERSION = "synthetic-v1"
 
@@ -38,6 +38,8 @@ def decision_check(evidence):
     if evidence.program is None or not evidence.profile_id or evidence.decision is None or evidence.records is None:
         return missing(kind)
     facts = {name: record.get("value") for name, record in evidence.records.items()}
+    if any(facts.get(fact) not in FACT_VALUES.get(fact, ()) for fact, _ in program_rules(evidence.program)):
+        return missing(kind)
     result, _, _ = assess(evidence.program, evidence.profile_id, facts)
     agrees = result.decision is evidence.decision is EligibilityDecision.MATCH
     return compared(kind, agrees, (evidence.decision.value, result.decision.value))

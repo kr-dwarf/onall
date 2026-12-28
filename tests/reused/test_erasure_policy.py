@@ -6,6 +6,7 @@ from app.security.erasure_policy import (
     ErasureDependencyKind,
     ErasurePolicy,
     ErasurePolicyDependency,
+    ErasureRevalidationRequirement,
     ErasureRevalidationState,
     newly_discovered_dependencies,
     require_revalidation,
@@ -75,3 +76,8 @@ class ErasurePolicyContractTests(unittest.TestCase):
         )[0]
         with self.assertRaises(FrozenInstanceError):
             item.current_policy_version = "v3"
+
+    def test_revalidation_requirement_rejects_unchanged_policy_version(self):
+        store = self.dep(ErasureDependencyKind.STORE, "fixture-store")
+        with self.assertRaisesRegex(ValueError, "revalidation requires a new policy version"):
+            ErasureRevalidationRequirement("fixture-case", "v1", "v1", store)

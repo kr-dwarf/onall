@@ -9,7 +9,7 @@ from app.eligibility.publication_gate import (
 )
 from app.eligibility.unified_contract import EligibilityDecision
 from app.security.evidence_controls import GateStatus
-from publication_checks import PublicationEvidence, publication_checks
+from publication_checks import PublicationEvidence, decision_check, publication_checks
 
 
 class PublicationEvidenceTests(unittest.TestCase):
@@ -55,6 +55,22 @@ class PublicationEvidenceTests(unittest.TestCase):
                     self.assertTrue(self.gate(evidence).blocked)
                     if status is GateStatus.UNKNOWN:
                         self.assertTrue(check.evidence_ref.startswith("missing:"))
+
+    def test_decision_marks_missing_required_facts_as_unknown(self):
+        region = self.evidence.records["region"]
+        for records in ({}, {"region": region},
+                        {"region": region, "business": {"value": ""}},
+                        {"region": region, "business": {"value": "unrecognised"}}):
+            with self.subTest(records=records):
+                evidence = replace(self.evidence, records=records)
+                check = decision_check(evidence)
+                self.assertIs(check.status, GateStatus.UNKNOWN)
+                self.assertEqual(check.evidence_ref, "missing:decision")
+                self.assertTrue(self.gate(evidence).blocked)
+
+        conflicting = replace(self.evidence, records={**self.evidence.records,
+                                                     "business": {"value": "registered"}})
+        self.assertIs(decision_check(conflicting).status, GateStatus.FAIL)
 
     def test_explicitly_unrestricted_program_does_not_need_profile_facts(self):
         program = next(item for item in load_catalog()["programs"] if item["id"] == "housing-guide")

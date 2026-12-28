@@ -200,3 +200,16 @@ class EvidenceControlsContractTests(unittest.TestCase):
         self.assertIsNone(validate_audit_record_hash(record))
         with self.assertRaisesRegex(ValueError, "hash mismatch"):
             validate_audit_record_hash(replace(record, payload_digest="changed-fixture"))
+
+    def test_audit_builder_rejects_an_invalid_record_sequence(self):
+        with self.assertRaisesRegex(ValueError, "audit sequence must be positive"):
+            genesis(sequence=0)
+
+    def test_restore_drill_accepts_complete_evidence(self):
+        evidence = RestoreDrillEvidence(
+            backup_id="backup-1", drill_id="drill-1", restored_digest_verified=True,
+            erasure_ledger_reapplied=True, evidence_ref="evidence-1",
+        )
+        self.assertIsNone(validate_restore_drill(evidence))
+        with self.assertRaisesRegex(ValueError, "evidence_ref must be non-empty"):
+            replace(evidence, evidence_ref="")

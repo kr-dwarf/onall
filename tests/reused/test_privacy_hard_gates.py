@@ -124,3 +124,14 @@ class PrivacyHardGatesContractTests(unittest.TestCase):
             MedicalDataRecordKind.GENERAL_WELLNESS,
             persistent=True,
         )
+
+    def test_cpo_configuration_with_terminal_evidence_passes(self):
+        for status, evidence in (
+            (ComplianceStatus.PASS, {"cpo_assignment_ref": "assignment-1"}),
+            (ComplianceStatus.NOT_APPLICABLE, {"legal_review_ref": "review-1"}),
+        ):
+            with self.subTest(status=status):
+                config = CPORuntimeConfiguration(threshold_applicability_status=status, **evidence)
+                self.assertTrue(cpo_configuration_allows_production(config))
+                with self.assertRaises(ValueError):
+                    CPORuntimeConfiguration(threshold_applicability_status=status)

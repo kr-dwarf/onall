@@ -133,3 +133,14 @@ class ComplianceRegistryContractTests(unittest.TestCase):
                 gates
             )
         )
+
+    def test_production_activation_rejects_a_pending_gate(self):
+        ready = RuntimeComplianceGate("processor", ComplianceStatus.PASS, "processor-evidence")
+        pending = RuntimeComplianceGate("cross-border", ComplianceStatus.PENDING_CONFIGURATION)
+        self.assertFalse(production_activation_allowed((ready, pending)))
+        self.assertFalse(production_activation_allowed(()))
+
+    def test_terminal_runtime_gate_rejects_missing_evidence(self):
+        for status in (ComplianceStatus.PASS, ComplianceStatus.NOT_APPLICABLE):
+            with self.subTest(status=status), self.assertRaises(ValueError):
+                RuntimeComplianceGate("processor", status)

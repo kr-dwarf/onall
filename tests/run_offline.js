@@ -23,6 +23,9 @@ if (process.argv[2] === "--json") {
         for (const program of SAMPLE_PROGRAMS) {
             assert.equal(assessDemoProfile(program, {}), program.id === "housing-guide" ? "MATCH" : "UNKNOWN", program.id);
         }
+        const emptyRule = { regions: [], ages: [], rules: [{ fact: "business", values: [] }] };
+        assert.equal(assessDemoProfile(emptyRule, { business: "registered" }), "UNKNOWN");
+        assert.equal(assessDemoProfile({ ...emptyRule, ages: ["adult"] }, { age: "adult", business: "registered" }), "MATCH");
         const statements = [
             ["좋은 아이디어로 창업하고 싶어요", "startup"],
             ["훈련생 모집 공고를 찾아요", ""],

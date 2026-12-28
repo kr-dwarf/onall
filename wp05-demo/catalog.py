@@ -17,7 +17,7 @@ def load_catalog():
     for program in catalog["programs"]:
         if program.get("unrestricted") and any(program[key] for key in ("regions", "ages", "rules")):
             raise ValueError(f"Unrestricted program has rules: {program['id']}")
-        active = {rule["fact"] for rule in program["rules"]}
+        active = {rule["fact"] for rule in program["rules"] if rule["values"]}
         active.update(fact for fact, field in (("region", "regions"), ("age", "ages")) if program[field])
         checks = program.get("checks")
         if not isinstance(checks, list) or len(checks) != 2:

@@ -24,7 +24,7 @@ def fingerprint(value):
 def program_rules(program):
     base = [("region", program["regions"]), ("age", program["ages"])]
     return [(key, values) for key, values in base if values] + [
-        (rule["fact"], rule["values"]) for rule in program["rules"]
+        (rule["fact"], rule["values"]) for rule in program["rules"] if rule["values"]
     ]
 
 

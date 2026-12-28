@@ -200,3 +200,17 @@ class PrivacyRegistryContractTests(unittest.TestCase):
                     inventory_entry(),
                 )
             )
+
+    def test_inventory_registry_returns_registered_entry(self):
+        entry = inventory_entry()
+        registry = InventoryRegistry(entries=(entry,))
+        self.assertIs(registry.get(entry.resource_key), entry)
+        with self.assertRaises(LookupError):
+            registry.get("unregistered-resource")
+
+    def test_consent_ledger_constructor_rejects_out_of_order_records(self):
+        first = consent("c1", ConsentPurpose.PROFILE_PERSISTENCE, sequence=1)
+        second = consent("c2", ConsentPurpose.PROFILE_PERSISTENCE, sequence=2)
+        self.assertEqual(ConsentLedger(records=(first, second)).records, (first, second))
+        with self.assertRaises(ValueError):
+            ConsentLedger(records=(second, first))

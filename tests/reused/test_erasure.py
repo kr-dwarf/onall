@@ -170,3 +170,7 @@ class ErasureContractTests(unittest.TestCase):
             case.state,
             DeletionState.PURGE_VERIFIED,
         )
+
+    def test_start_erasure_rejects_missing_evidence(self):
+        with self.assertRaises(ValueError):
+            start_erasure(case_id="case-1", account_id="account-1", evidence_ref="")
