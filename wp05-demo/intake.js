@@ -23,21 +23,14 @@ const INTAKE_QUESTIONS = {
         options: { rental: "임대주택", costs: "월세·주거비" },
     },
 };
-const GUIDED_RULES = {
-    "idea-mentoring": { key: "business", label: "사업자등록", values: ["unregistered", "closed"] },
-    "business-coaching": { key: "business", label: "사업자등록", values: ["registered"] },
-    "startup-space": { key: "business", label: "사업자등록", values: ["registered"] },
-    "career-return": { key: "employment", label: "구직 상태", values: ["seeking"] },
-    "job-coaching": { key: "employment", label: "구직 상태", values: ["seeking"] },
-};
 let guidedSession = null;
 
 function readStatement(message) {
     const domains = [];
-    if (/복지|지원금|생활비|돌봄|육아|아이|자녀|퇴사|실직/.test(message)) domains.push("welfare");
+    if (/복지|지원금|생활비|돌봄|육아|(?<![가-힣])아이(?:들|가|를|의|는|도)?(?![가-힣])|자녀|퇴사|실직/.test(message)) domains.push("welfare");
     if (/취업|일자리|이직|퇴사|구직|직업|실직/.test(message)) domains.push("jobs");
     if (/창업|사업|카페|가게|폐업|소상공인/.test(message)) domains.push("startup");
-    if (/주거|임대|월세|전세|이사|주택|집/.test(message)) domains.push("housing");
+    if (/주거|임대|월세|전세|이사|주택|(?<![가-힣])집(?:을|이|은|에|에서|으로|도|만|의|과)?(?![가-힣])/.test(message)) domains.push("housing");
 
     const hints = {};
     const region = message.match(/서울|경기|인천|부산|대전|광주/);
@@ -88,27 +81,36 @@ function configureIntake() {
     }
 }
 
-function guidedEvidence(program) {
-    const facts = guidedSession.facts;
-    const evaluated = conditions(program, { region: facts.region, age: facts.age });
-    const rule = GUIDED_RULES[program.id];
-    if (!rule) return evaluated;
-    const answer = facts[rule.key];
-    let comparison = { kind: "review", state: "입력 필요", explanation: "이 샘플에 필요한 조건을 아직 확인하지 못했어요." };
-    if (answer) {
-        const matches = rule.values.includes(answer);
-        const given = INTAKE_QUESTIONS[rule.key].options[answer];
-        comparison = matches
-            ? { kind: "match", state: "일치", explanation: `‘${given}’라고 답한 조건이 이 샘플에 포함돼요.` }
-            : { kind: "review", state: "범위 밖", explanation: `‘${given}’라고 답한 조건은 이 샘플 범위 밖이에요.` };
+function sampleEvidence(program, facts) {
+    const rules = [
+        { fact: "region", values: program.regions },
+        { fact: "age", values: program.ages },
+        ...program.rules,
+    ].filter(({ values }) => values.length);
+    if (!rules.length) {
+        return [program.unrestricted
+            ? { label: "적용 조건", state: "범위 전체", kind: "neutral", explanation: "이 샘플은 별도 제한이 없어요." }
+            : { label: "적용 조건", state: "입력 필요", kind: "review", explanation: "이 샘플의 판정 기준은 추가 확인이 필요해요." }];
     }
-    return [...evaluated, { label: rule.label, ...comparison }];
+    return rules.map(({ fact, values }) => {
+        const { label, options } = INTAKE_QUESTIONS[fact];
+        const value = facts[fact];
+        const range = values.map((allowed) => options[allowed]).join(", ");
+        if (!value) return { label, state: "입력 필요", kind: "review", explanation: `샘플 조건은 ${range}입니다. 아직 확인하지 않았어요.` };
+        const selected = options[value] || value;
+        if (values.includes(value)) return { label, state: "일치", kind: "match", explanation: `‘${selected}’ 조건이 이 샘플에 포함돼요.` };
+        return { label, state: "범위 밖", kind: "review", explanation: `‘${selected}’는 샘플 범위(${range})에 포함되지 않아요.` };
+    });
+}
+
+function guidedEvidence(program) {
+    return sampleEvidence(program, guidedSession.facts);
 }
 
 function guidedStatus(items) {
-    if (items.some(({ state }) => state === "범위 밖")) return { label: "샘플 조건 미충족", kind: "review", rank: 2 };
-    if (items.some(({ kind }) => kind === "review")) return { label: "추가 확인 필요", kind: "review", rank: 1 };
-    return { label: "샘플 조건 일치", kind: "match", rank: 0 };
+    if (items.some(({ state }) => state === "범위 밖")) return { decision: "NO_MATCH", label: "샘플 조건 미충족", kind: "review", rank: 2 };
+    if (items.some(({ kind }) => kind === "review")) return { decision: "UNKNOWN", label: "추가 확인 필요", kind: "review", rank: 1 };
+    return { decision: "MATCH", label: "샘플 조건 일치", kind: "match", rank: 0 };
 }
 
 function showIntakeContent(heading, content, backLabel = "← 지원 탐색으로", backTarget = "#explore") {

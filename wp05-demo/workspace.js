@@ -1,8 +1,8 @@
 "use strict";
 
 const DEMO_PROFILES = [
-    { id: "personal-seoul", label: "가상 개인 프로필", region: "서울", age: "young" },
-    { id: "business-busan", label: "가상 사업 프로필", region: "부산", age: "adult" },
+    { id: "personal-seoul", label: "가상 개인 프로필", region: "서울", age: "young", employment: "seeking", business: "unregistered" },
+    { id: "business-busan", label: "가상 사업 프로필", region: "부산", age: "adult", employment: "working", business: "registered" },
 ];
 const WORKSPACE_STATES = [
     { id: "preparing", label: "준비 중", nextAction: "신청 가능으로 표시" },
@@ -24,10 +24,7 @@ function workspaceRoute(program, profile) {
 
 function assessDemoProfile(program, profile) {
     if (!profile) return "UNKNOWN";
-    const evidence = conditions(program, profile);
-    if (evidence.some((item) => item.state === "범위 밖")) return "NO_MATCH";
-    if (evidence.some((item) => item.kind === "review")) return "UNKNOWN";
-    return "MATCH";
+    return guidedStatus(sampleEvidence(program, profile)).decision;
 }
 
 function readWorkspace(program, profile) {

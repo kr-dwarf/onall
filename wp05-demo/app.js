@@ -22,16 +22,7 @@ function icon(category) {
 }
 
 function conditions(program, context = filters) {
-    return [
-        { label: "지역", options: program.regions, selected: context.region },
-        { label: "연령대", options: program.ages.map((age) => AGE_GROUPS[age]), selected: AGE_GROUPS[context.age] || "" },
-    ].map(({ label, options, selected }) => {
-        if (!options.length) return { label, state: "범위 전체", kind: "neutral", explanation: "이 샘플에는 별도 제한이 없어요." };
-        const range = options.join(", ");
-        if (!selected) return { label, state: "입력 필요", kind: "review", explanation: `샘플 조건은 ${range}입니다. 아직 선택하지 않았어요.` };
-        if (options.includes(selected)) return { label, state: "일치", kind: "match", explanation: `선택한 ${selected} 조건이 이 샘플에 포함돼요.` };
-        return { label, state: "범위 밖", kind: "review", explanation: `선택한 ${selected}는 이 샘플 범위(${range})에 포함되지 않아요.` };
-    });
+    return sampleEvidence(program, context);
 }
 
 function isVisible(program) {
@@ -49,7 +40,7 @@ function resultCard(program) {
     const evaluated = conditions(program);
     let status = { kind: "neutral", label: "별도 제한 없음" };
     if (evaluated.some((item) => item.kind === "review")) {
-        status = { kind: "review", label: "조건 확인" };
+        status = { kind: "review", label: "추가 확인 필요" };
     } else if (evaluated.some((item) => item.kind === "match")) {
         status = { kind: "match", label: "샘플 조건 일치" };
     }

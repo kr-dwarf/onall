@@ -122,7 +122,9 @@ async def main():
             workspace_id = duplicate.json()["id"]
             assert duplicate_again.json()["id"] == workspace_id
             assert len((await assert_code(client, "GET", f"{BASE}/workspaces", 200, headers=first)).json()["workspaces"]) == 1
-            await assert_code(client, "POST", f"{BASE}/workspaces", 409, headers=first, json={**command, "program_id": "living-cost"})
+            conflicting = await assert_code(client, "POST", f"{BASE}/workspaces", 409, headers=first,
+                                            json={**command, "program_id": "youth-training"})
+            assert conflicting.json()["detail"]["error"] == "idempotency_key_conflict"
             await assert_code(client, "GET", f"{BASE}/workspaces/{workspace_id}", 404, headers=second)
             await assert_code(client, "GET", f"{BASE}/mcp/workspaces/{workspace_id}", 404,
                               headers={"Authorization": f"Bearer {secret('mcp_b')}"})

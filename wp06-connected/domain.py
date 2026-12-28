@@ -1,7 +1,6 @@
 """Adapter from the synthetic catalogue to existing ON:ALL domain services."""
 
 import json
-from hashlib import sha256
 from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
 
@@ -13,7 +12,6 @@ from app.domain.profiles import AccountProfiles, AccountRef, pin_business_contex
 from app.eligibility.publication_gate import (
     PublicationChannel, PublicationCheckKind, PublicationGateCheck, PublicationGateRequest, evaluate_publication_gate,
 )
-from app.eligibility.rule_tree import RuleLeaf, RuleNode, RuleOperator, evaluate_rule_tree
 from app.eligibility.unified_contract import EligibilityDecision, RuleSetLifecycle, RuleSetManifest, SourceSnapshotRef
 from app.profile_service.repository import ProfileRepository
 from app.security.evidence_controls import GateStatus
@@ -25,6 +23,7 @@ from app.workspace_lifecycle import (
     ProgramAvailability, WorkspaceDisplayState, WorkspaceEvent, WorkspaceEventKind, WorkspaceLifecycle,
     WorkspaceMaterializedState, fold_workspace_events,
 )
+from assessment import assess, fingerprint
 from catalog import load_catalog
 
 CATALOG = {item["id"]: item for item in load_catalog()["programs"]}
@@ -35,14 +34,6 @@ PROFILE_FACTS = {
     "personal-busan": {"region": "부산", "age": "adult", "employment": "seeking"},
     "business-busan": {"region": "부산", "age": "adult", "employment": "working", "business": "registered"},
 }
-EXTRA_FIXTURE_RULES = {
-    "idea-mentoring": ("business", ["unregistered", "closed"]),
-    "business-coaching": ("business", ["registered"]),
-    "startup-space": ("business", ["registered"]),
-    "career-return": ("employment", ["seeking"]),
-    "job-coaching": ("employment", ["seeking"]),
-}
-RULE_LABELS = {"region": "지역", "age": "연령대", "business": "사업자등록", "employment": "구직 상태"}
 
 
 def connect(**kwargs):
@@ -83,36 +74,6 @@ def get_program(program_id):
     if program_id not in CATALOG:
         raise Missing("program_not_found")
     return CATALOG[program_id]
-
-
-def fingerprint(value):
-    return sha256(json.dumps(value, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
-
-
-def assess(program, profile_id, facts):
-    rules = [("region", program["regions"]), ("age", program["ages"])]
-    if program["id"] in EXTRA_FIXTURE_RULES:
-        rules.append(EXTRA_FIXTURE_RULES[program["id"]])
-    items = []
-    leaves = []
-    for key, allowed in rules:
-        value = facts.get(key)
-        if not allowed:
-            items.append({"label": RULE_LABELS[key], "status": "범위 전체"})
-            continue
-        decision = EligibilityDecision.UNKNOWN if not value else (
-            EligibilityDecision.MATCH if value in allowed else EligibilityDecision.NO_MATCH
-        )
-        leaves.append(RuleLeaf(key, decision))
-        items.append({"label": RULE_LABELS[key], "status": decision.value})
-    expression = RuleNode(RuleOperator.AND, tuple(leaves)) if leaves else RuleLeaf("unrestricted-fixture", EligibilityDecision.MATCH)
-    result = evaluate_rule_tree(expression)
-    basis_data = {
-        "context_id": fingerprint([profile_id, facts]),
-        "snapshot_hash": fingerprint(program),
-        "rules_hash": fingerprint(rules),
-    }
-    return result, items, basis_data
 
 
 def evaluate(account, program_id, profile_id):

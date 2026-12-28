@@ -176,7 +176,7 @@ flowchart TD
 
 <br>
 
-1. **되묻고 비교합니다.** [`intake.js`](wp05-demo/intake.js)가 필요한 정보를 되묻고, [`app.js`](wp05-demo/app.js)가 결과와 근거, 공식 포털 링크를 보여줍니다. 지원 목록은 [`samples.js`](wp05-demo/samples.js)에 있고, Python에서는 [`catalog.py`](wp05-demo/catalog.py)가 같은 목록을 읽습니다.
+1. **되묻고 비교합니다.** [`intake.js`](wp05-demo/intake.js)가 필요한 정보를 되묻고, [`app.js`](wp05-demo/app.js)가 결과와 근거, 공식 포털 링크를 보여줍니다. 지원 목록은 [`samples.js`](wp05-demo/samples.js)에 있고, Python에서는 [`catalog.py`](wp05-demo/catalog.py)가 같은 카탈로그를 읽습니다. 두 모드가 같은 규칙을 사용하며, 판정 규칙이 비어 있으면 제한 없음이 명시된 경우에만 일치로 표시합니다.
 2. **연결 모드에서는 프로필을 고릅니다.** [`connected.js`](wp06-connected/connected.js)가 [`api.py`](wp06-connected/api.py)에 요청하면 API가 접속 코드로 만든 세션에서 계정을 확인합니다. [`domain.py`](wp06-connected/domain.py)는 그 계정의 개인·사업체 프로필을 읽어 판정 트리에 넘깁니다. 필요한 정보가 빠지면 `UNKNOWN`이 나올 수 있습니다.
 3. **누를 때만 만듭니다.** 결과를 열거나 판정만 해서는 아무것도 저장되지 않습니다. **지원 준비하기**를 누르면 연결 API가 다시 판정하고 공개 게이트를 확인한 뒤 신청 스페이스를 만듭니다. 같은 계정·지원·프로필이면 이미 있는 스페이스를 다시 씁니다. 오프라인 스페이스는 브라우저에 따로 저장됩니다.
 4. **MCP는 읽기만 합니다.** 연결형 [MCP](wp06-connected/mcp_connected.py)는 별도 자격값으로 계정 범위의 읽기 API만 부릅니다. 변경은 브라우저에서만 할 수 있습니다.

@@ -14,6 +14,9 @@ def load_catalog():
     catalog, end = json.JSONDecoder().raw_decode(literal)
     if catalog.get("version") != 1 or not literal[end:].startswith(";"):
         raise ValueError("Unsupported ON:ALL sample catalogue")
+    for program in catalog["programs"]:
+        if program.get("unrestricted") and any(program[key] for key in ("regions", "ages", "rules")):
+            raise ValueError(f"Unrestricted program has rules: {program['id']}")
     return catalog
 
 

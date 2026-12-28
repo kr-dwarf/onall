@@ -195,7 +195,7 @@ flowchart TD
 
 <br>
 
-1. **Ask and compare.** [`intake.js`](wp05-demo/intake.js) asks for what is missing, and [`app.js`](wp05-demo/app.js) shows the results, the reasons and the official portal link. The programs live in [`samples.js`](wp05-demo/samples.js), and [`catalog.py`](wp05-demo/catalog.py) reads the same list for Python.
+1. **Ask and compare.** [`intake.js`](wp05-demo/intake.js) asks for what is missing, and [`app.js`](wp05-demo/app.js) shows the results, the reasons and the official portal link. The programs live in [`samples.js`](wp05-demo/samples.js), and [`catalog.py`](wp05-demo/catalog.py) reads the same catalogue for Python. Both modes use its rules. If a program has no recorded rules, the result is UNKNOWN unless the catalogue explicitly marks it unrestricted.
 2. **Choose a profile in connected mode.** [`connected.js`](wp06-connected/connected.js) calls [`api.py`](wp06-connected/api.py), which takes the account from the session opened with the access code. [`domain.py`](wp06-connected/domain.py) loads that account's personal or business profile and passes it to the rule tree. Missing facts can produce `UNKNOWN`.
 3. **Create only on request.** Opening a result or running an assessment stores nothing. When you press **지원 준비하기** (start preparing), the connected API assesses again, checks the publication gate and creates the workspace. The same account, program and profile reuse the existing one. Offline workspaces are stored separately in the browser.
 4. **MCP only reads.** The connected [MCP server](wp06-connected/mcp_connected.py) uses its own credential to call read routes limited to the account. Changes can be made only in the browser.

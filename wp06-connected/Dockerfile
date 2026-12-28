@@ -3,5 +3,5 @@ WORKDIR /connected
 COPY requirements.txt constraints-py312.txt ./
 RUN pip install --no-cache-dir -c constraints-py312.txt -r requirements.txt
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/core:/demo:/connected
-COPY api.py domain.py mcp_connected.py connected.js connected.css ./
+COPY api.py domain.py assessment.py mcp_connected.py connected.js connected.css ./
 USER 10001:10001
