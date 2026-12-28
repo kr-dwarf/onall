@@ -35,8 +35,9 @@
                     <p>지금 상황을 알려주시면 복지·일자리·창업·주거에서 함께 찾아볼게요.</p>
                     <form class="intake-form" id="intake-form" aria-label="상황으로 지원 찾기" novalidate>
                         <label for="intake-message">지금 어떤 상황인가요?</label>
-                        <textarea id="intake-message" maxlength="180" rows="2" placeholder="예: 서울에 살고, 퇴사해서 카페 창업을 생각하고 있어요."></textarea>
-                        <div class="intake-submit-row"><span>지역과 하고 싶은 일을 알려주세요.</span><button class="primary-button" type="submit">지원 알아보기 <span aria-hidden="true">→</span></button></div>
+                        <textarea id="intake-message" aria-describedby="intake-scope" maxlength="180" rows="2" placeholder="예: 서울에 살고, 퇴사해서 카페 창업을 생각하고 있어요."></textarea>
+                        <p class="intake-scope" id="intake-scope">지역·나이·일자리·사업·주거 표현을 알아들어요.</p>
+                        <div class="intake-submit-row"><button class="primary-button" type="submit">지원 알아보기 <span aria-hidden="true">→</span></button></div>
                         <p class="field-error" id="intake-error" role="alert" hidden></p>
                     </form>
                     <div class="intake-examples" aria-label="상황 예시">

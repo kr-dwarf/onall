@@ -75,6 +75,7 @@ nav > * { display: inline-flex; align-items: center; font-size: 14px; font-weigh
 .intake-form label { display: block; margin-bottom: 5px; font-size: 14px; font-weight: 750; }
 .intake-form textarea, .guided-answer-form input { display: block; width: 100%; padding: 10px; color: #122b25; background: #fcfdfc; border: 1px solid #cddbd3; border-radius: 9px; font: inherit; }
 .intake-form textarea { resize: vertical; min-height: 73px; }
+.hero .intake-scope { margin: 6px 0; color: var(--muted); font-size: 13px; }
 .intake-submit-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
 .intake-submit-row span { color: var(--muted); font-size: 13px; }
 .intake-submit-row .primary-button span { color: inherit; }

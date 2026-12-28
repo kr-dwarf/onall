@@ -1,12 +1,16 @@
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 for directory in ("wp06-connected", "wp05-demo", "wp09-candidate"):
     sys.path.insert(0, str(ROOT / directory))
 
 from assessment import assess
+import catalog
 from catalog import load_catalog
 
 
@@ -31,3 +35,22 @@ class AssessmentTests(unittest.TestCase):
         ):
             with self.subTest(program=program_id):
                 self.assertEqual(self.decision(program_id, facts), "NO_MATCH")
+
+    def test_catalogue_requires_preparation_kind_and_rejects_rules_on_unrestricted_program(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = Path(directory) / "samples.js"
+            for key in ("kind", "unrestricted"):
+                with self.subTest(key=key), patch.object(catalog, "CATALOG_PATH", fixture):
+                    definition = {"version": 1, "programs": [{
+                        "id": "test", "regions": ["서울"], "ages": [], "rules": [],
+                        "checks": [{"text": "a", "kind": "manual", "facts": []},
+                                   {"text": "b", "kind": "manual", "facts": []}],
+                    }]}
+                    program = definition["programs"][0]
+                    if key == "kind":
+                        del program["checks"][0]["kind"]
+                    else:
+                        program["unrestricted"] = True
+                    fixture.write_text(catalog.PREFIX + json.dumps(definition) + ";", encoding="utf-8")
+                    with self.assertRaises(ValueError):
+                        load_catalog()

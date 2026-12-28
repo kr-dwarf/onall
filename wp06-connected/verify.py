@@ -115,6 +115,40 @@ async def use_browser(engine, *, create):
     return browser, page
 
 
+async def verify_session_notice(page):
+    workspace_route = page.url
+    marker = "onall.connected.session-seen"
+    assert await page.evaluate("(key) => sessionStorage.getItem(key)", marker) == "1"
+    # Invalidate the server session without going through the user's sign-out control.
+    result = await page.request.post(f"{ORIGIN}{BASE}/logout", headers={"Origin": ORIGIN}, data={})
+    assert result.status == 200
+    await page.reload()
+    await expect(page.get_by_text("연결이 끊겼어요. 접속 코드를 다시 넣으면 저장한 기록은 그대로 있어요.")).to_be_visible()
+    await page.get_by_label("격리 계정 접속 코드").fill(secret("browser_a"))
+    await page.get_by_role("button", name="격리 계정 연결").click()
+    await expect(page.get_by_text("상태 변경 · 추적 완료")).to_be_visible()
+    await page.goto(f"{ORIGIN}/#workspaces")
+    await page.get_by_role("button", name="격리 계정 연결 해제").click()
+    await expect(page.get_by_text("격리 계정으로 연결해 주세요.")).to_be_visible()
+    assert await page.evaluate("(key) => sessionStorage.getItem(key)", marker) is None
+    assert "#server-workspace/" in workspace_route
+
+
+async def verify_readme_flow(page):
+    await page.goto(f"{ORIGIN}/")
+    await expect(page.get_by_text("지역·나이·일자리·사업·주거 표현을 알아들어요.")).to_be_visible()
+    await page.get_by_label("지금 어떤 상황인가요?").fill("서울에서 이직과 카페 창업을 함께 고민하고 있어요")
+    await page.get_by_role("button", name="지원 알아보기").click()
+    await expect(page.get_by_text("새로고침하면 답변이 사라져요.")).to_be_visible()
+    await page.get_by_role("button", name="맞아요, 계속하기").click()
+    await page.get_by_role("button", name="잘 모르겠어요").click()
+    await page.get_by_role("button", name="퇴사했거나 구직 중").click()
+    await page.get_by_role("button", name="아직 등록 전이에요").click()
+    await page.get_by_role("link", name="샘플 조건 비교하기").click()
+    for caption in ("전체 6건", "조건 일치 1건", "추가 확인 3건", "조건 미충족 2건"):
+        await expect(page.get_by_role("button", name=caption)).to_be_visible()
+
+
 async def main():
     async with httpx.AsyncClient(base_url=ORIGIN, timeout=6, trust_env=False) as client:
         await assert_code(client, "GET", "/live", 200)
@@ -219,6 +253,9 @@ async def main():
                     done = (await assert_code(client, "POST", event_path, 200, headers=first, json=complete)).json()
                     duplicate_done = (await assert_code(client, "POST", event_path, 200, headers=first, json=complete)).json()
                     assert done == duplicate_done and done["stage"] == "COMPLETED" and done["revision"] == before["revision"] + 1
+            await verify_session_notice(browser_page)
+            await verify_readme_flow(browser_page)
+            print("Session notices and unchanged README example (6 / 1 / 3 / 2) PASS", flush=True)
             await chromium.close()
         print("DB stop, HTTP 503 and liveness, browser/MCP recovery, one-time retry of the failed write PASS", flush=True)
 

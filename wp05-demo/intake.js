@@ -217,7 +217,8 @@ function renderIntake(route) {
         });
         const actions = node("div", "guided-answers");
         actions.append(accept, skip);
-        panel.append(heading, node("p", "guided-verification", known.join(" · ")), actions);
+        panel.append(heading, node("p", "section-note", "새로고침하면 답변이 사라져요."),
+            node("p", "guided-verification", known.join(" · ")), actions);
         showIntakeContent(heading, panel);
         return;
     }
@@ -229,7 +230,7 @@ function renderIntake(route) {
     const question = INTAKE_QUESTIONS[key];
     const heading = node("h1", "", question.title);
     const panel = node("div", "guided-panel");
-    panel.append(heading);
+    panel.append(heading, node("p", "section-note", "새로고침하면 답변이 사라져요."));
     if (key === "income_asset" || key === "home_ownership") {
         panel.append(node("p", "section-note", "시연용 예시 구간이에요. 실제 금액과 자격 기준은 공식 안내를 확인해 주세요."));
     }

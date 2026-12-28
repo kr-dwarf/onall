@@ -11,6 +11,28 @@
         publication_blocked: "판정 근거를 확인하지 못해 스페이스를 만들지 않았어요. 다시 시도해 주세요.",
     };
 
+    const sessionMarker = "onall.connected.session-seen";
+
+    function setSessionSeen(seen) {
+        try {
+            if (seen) sessionStorage.setItem(sessionMarker, "1");
+            else sessionStorage.removeItem(sessionMarker);
+        } catch {
+            // Browsers may disable session storage. Login still works.
+        }
+    }
+
+    function sessionMessage() {
+        try {
+            if (sessionStorage.getItem(sessionMarker) === "1") {
+                return "연결이 끊겼어요. 접속 코드를 다시 넣으면 저장한 기록은 그대로 있어요.";
+            }
+        } catch {
+            // Fall back to the first-connection message without storage.
+        }
+        return "격리 계정으로 연결해 주세요.";
+    }
+
     async function request(path, payload) {
         let response;
         try {
@@ -27,7 +49,7 @@
         const body = await response.json().catch(() => ({}));
         if (!response.ok) {
             const message = response.status === 503 ? "저장소에 연결할 수 없어요. 잠시 후 다시 시도해 주세요."
-                : response.status === 401 ? "격리 계정으로 연결해 주세요."
+                : response.status === 401 ? sessionMessage()
                     : labels[body.detail?.error] || "요청을 처리할 수 없어요.";
             throw Object.assign(new Error(message), { status: response.status });
         }
@@ -67,6 +89,7 @@
             submit.disabled = true;
             try {
                 await request("/session", { ticket: input.value });
+                setSessionSeen(true);
                 input.value = "";
                 if (form.isConnected) onLogin();
             } catch (failure) {
@@ -190,6 +213,7 @@
         const signout = button("격리 계정 연결 해제", async () => {
             try {
                 await request("/logout", {});
+                setSessionSeen(false);
                 reload();
             } catch (failure) {
                 error.textContent = failure.message;

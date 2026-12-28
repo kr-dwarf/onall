@@ -230,7 +230,7 @@ flowchart TD
 - Connected mode runs on an internal network and opens only the screen, on `127.0.0.1`. PostgreSQL has no host port.
 - The database and the browser and MCP credentials stay outside the source folder.
 - `/live` checks that the API is up, and `/ready` also checks the database. During a database outage `/ready` returns 503.
-- Browser sessions live in API memory, so you may need to enter the access code again after an API restart. Saved workspaces remain.
+- Browser sessions live in API memory, so you may need to enter the access code again after an API restart. Saved workspaces remain. The tab shows a reconnect message after a previous sign-in. The intake screen also shows the supported input topics and warns that refreshing clears answers. See the [reused module inventory](wp09-candidate/README.md).
 - The connected MCP runs as a local subprocess and opens no public port.
 
 </details>
