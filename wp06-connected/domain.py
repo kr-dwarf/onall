@@ -10,11 +10,10 @@ from psycopg.types.json import Jsonb
 
 from app.domain.profiles import AccountProfiles, AccountRef, pin_business_context, pin_personal_context
 from app.eligibility.publication_gate import (
-    PublicationChannel, PublicationCheckKind, PublicationGateCheck, PublicationGateRequest, evaluate_publication_gate,
+    PublicationChannel, PublicationGateRequest, evaluate_publication_gate,
 )
 from app.eligibility.unified_contract import EligibilityDecision, RuleSetLifecycle, RuleSetManifest, SourceSnapshotRef
 from app.profile_service.repository import ProfileRepository
-from app.security.evidence_controls import GateStatus
 from app.workspace import (
     WorkspaceCreateBinding, WorkspaceCreateDisposition, WorkspaceCreateRequest, WorkspaceEligibilityBasis,
     WorkspaceIdentityKey, WorkspaceProfileContextKind, WorkspaceState, resolve_workspace_create,
@@ -25,8 +24,11 @@ from app.workspace_lifecycle import (
 )
 from assessment import assess, fingerprint
 from catalog import load_catalog
+from publication_checks import PublicationEvidence, RULE_SOURCE_VERSION, publication_checks
 
-CATALOG = {item["id"]: item for item in load_catalog()["programs"]}
+CATALOGUE_SNAPSHOT = load_catalog()
+CATALOG = {item["id"]: item for item in CATALOGUE_SNAPSHOT["programs"]}
+CATALOGUE_HASH = fingerprint(CATALOGUE_SNAPSHOT)
 STAGES = list(WorkspaceLifecycle)
 
 
@@ -89,12 +91,13 @@ def evaluate(account, program_id, profile_id):
     records = read_profile_facts(account, context.profile_id)
     facts = {key: record["value"] for key, record in records.items()}
     result, evidence, basis_data = assess(program, context.profile_id, facts)
+    basis_data.update(kind=context.kind.value, snapshot_hash=CATALOGUE_HASH)
     projection = {"mode": "isolated-fixtures", "decision": result.decision.value, "evidence": evidence}
-    return program, context, result, basis_data, projection
+    return program, context, result, basis_data, records, projection
 
 
 def make_basis(data):
-    snapshot = SourceSnapshotRef("synthetic-catalog", "synthetic-v1", data["snapshot_hash"])
+    snapshot = SourceSnapshotRef("synthetic-catalog", RULE_SOURCE_VERSION, data["snapshot_hash"])
     manifest = RuleSetManifest("connected-fixtures", "v1", RuleSetLifecycle.ACTIVE, data["rules_hash"], ())
     return WorkspaceEligibilityBasis(data["context_id"], data["context_id"], (snapshot,), (snapshot,), manifest)
 
@@ -110,25 +113,29 @@ def from_row(row):
 
 
 def create_workspace(account, program_id, profile_id, request_key):
-    _, context, result, data, _ = evaluate(account, program_id, profile_id)
+    program, context, result, data, records, _ = evaluate(account, program_id, profile_id)
     if result.decision is not EligibilityDecision.MATCH:
         raise Conflict("match_required")
-    data["kind"] = context.kind.value
+    expected_integrity = fingerprint(data)
+    stored_basis = json.dumps(data, ensure_ascii=False)
+    try:
+        current_snapshot = fingerprint(load_catalog())
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, StopIteration):
+        current_snapshot = None
+    evidence = PublicationEvidence(
+        program=program, profile_id=context.profile_id, decision=result.decision,
+        evaluated_rules=result.evaluated_rule_ids, records=records,
+        expected_snapshot=data["snapshot_hash"], current_snapshot=current_snapshot,
+        expected_integrity=expected_integrity, stored_basis=stored_basis,
+    )
+    gate = evaluate_publication_gate(PublicationGateRequest(
+        PublicationChannel.WORKSPACE, "synthetic-policy-v1", publication_checks(evidence),
+    ))
+    if not gate.passed:
+        raise Conflict("publication_blocked")
+
     identity = workspace_identity(program_id, profile_id, context.kind.value)
     explicit_id = str(uuid5(NAMESPACE_URL, f"onall-connected:{account}/{program_id}/{profile_id}"))
-    # Evidence here is derived only from the fixed test fixture and current rule evaluation.
-    references = {
-        PublicationCheckKind.DECISION: result.decision.value,
-        PublicationCheckKind.EVALUATION_TRACE: fingerprint(result.evaluated_rule_ids),
-        PublicationCheckKind.FACT_RESOLUTION_TRACE: data["context_id"],
-        PublicationCheckKind.PROVENANCE: "synthetic-catalog-v1",
-        PublicationCheckKind.DEPENDENCY_SNAPSHOT: data["snapshot_hash"],
-        PublicationCheckKind.INTEGRITY_HASH: fingerprint(data),
-    }
-    gate = evaluate_publication_gate(PublicationGateRequest(
-        PublicationChannel.WORKSPACE, "synthetic-policy-v1",
-        tuple(PublicationGateCheck(kind, GateStatus.PASS, reference) for kind, reference in references.items()),
-    ))
     command = WorkspaceCreateRequest(explicit_id, str(request_key), identity, result.decision, gate, True, make_basis(data))
     with connect(row_factory=dict_row) as conn:
         account_lock(conn, account)
@@ -145,7 +152,7 @@ def create_workspace(account, program_id, profile_id, request_key):
         if resolution.disposition is WorkspaceCreateDisposition.CREATED_NEW:
             conn.execute(
                 "INSERT INTO connected.workspaces (id,account_id,program_id,profile_id,basis) VALUES (%s,%s,%s,%s,%s)",
-                (explicit_id, account, program_id, profile_id, Jsonb(data)),
+                (explicit_id, account, program_id, profile_id, Jsonb(json.loads(stored_basis))),
             )
         if not received:
             conn.execute("INSERT INTO connected.creation_keys VALUES (%s,%s,%s,%s)",
@@ -234,7 +241,7 @@ def update_workspace(account, workspace_id, request_key, expected_revision, even
                 raise Conflict("checklist_change_blocked")
         else:
             if stage in STAGES[:2]:
-                _, _, assessment, _, _ = evaluate(account, row["program_id"], row["profile_id"])
+                _, _, assessment, _, _, _ = evaluate(account, row["program_id"], row["profile_id"])
                 if assessment.decision is not EligibilityDecision.MATCH or not all(item["checked"] for item in current["checklist"]):
                     raise Conflict("preparation_required")
         persisted = conn.execute(

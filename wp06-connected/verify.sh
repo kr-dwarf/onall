@@ -87,6 +87,17 @@ wait_for_signal reset-fact
 admin_sql -c "UPDATE connected.profile_facts SET value='서울' WHERE account_id='lab-a' AND profile_id='personal-seoul' AND fact='region'"
 touch "$run_dir/signals/fact-reset"
 
+wait_for_signal block-publication
+before=$(admin_sql -At -c "SELECT (SELECT count(*) FROM connected.workspaces), (SELECT count(*) FROM connected.creation_keys), (SELECT count(*) FROM connected.events)")
+admin_sql -c "UPDATE connected.profile_facts SET source='' WHERE account_id='lab-a' AND profile_id='personal-seoul' AND fact='region'"
+touch "$run_dir/signals/publication-blocked"
+wait_for_signal check-blocked-write
+after=$(admin_sql -At -c "SELECT (SELECT count(*) FROM connected.workspaces), (SELECT count(*) FROM connected.creation_keys), (SELECT count(*) FROM connected.events)")
+[[ "$before" == "$after" ]]
+admin_sql -c "UPDATE connected.profile_facts SET source='synthetic-seed-v1' WHERE account_id='lab-a' AND profile_id='personal-seoul' AND fact='region'"
+touch "$run_dir/signals/publication-restored"
+echo "Publication rejection returns HTTP 409 and leaves all three tables unchanged PASS"
+
 wait_for_signal stop-db
 "${compose[@]}" stop profile-db
 touch "$run_dir/signals/db-down"

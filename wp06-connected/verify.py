@@ -150,6 +150,13 @@ async def main():
 
         await verify_live_facts(client, first)
         await verify_expected_assessments(client, first, second)
+        (SIGNALS / "block-publication").touch()
+        await wait_signal("publication-blocked")
+        blocked = await assert_code(client, "POST", f"{BASE}/workspaces", 409, headers=first,
+                                    json={**assessment, "intent": "prepare", "request_key": str(uuid4())})
+        assert blocked.json()["detail"]["error"] == "publication_blocked", blocked.json()
+        (SIGNALS / "check-blocked-write").touch()
+        await wait_signal("publication-restored")
 
         async with async_playwright() as browsers:
             chromium, browser_page = await use_browser(browsers.chromium, create=True)

@@ -5,7 +5,11 @@
     const stages = ["PREPARING", "READY_TO_APPLY", "APPLIED", "COMPLETED"];
     const stageLabels = ["준비 중", "신청 가능", "신청함", "추적 완료"];
     const decisions = { MATCH: "조건 일치", NO_MATCH: "조건 미충족", UNKNOWN: "추가 확인 필요" };
-    const labels = { ...decisions, workspace_changed: "다른 화면에서 기록이 변경됐어요. 새로 확인해 주세요." };
+    const labels = {
+        ...decisions,
+        workspace_changed: "다른 화면에서 기록이 변경됐어요. 새로 확인해 주세요.",
+        publication_blocked: "판정 근거를 확인하지 못해 스페이스를 만들지 않았어요. 다시 시도해 주세요.",
+    };
 
     async function request(path, payload) {
         let response;
