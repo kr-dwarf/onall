@@ -18,11 +18,12 @@ if (process.argv[2] === "--json") {
     ))`, sandbox);
     console.log(JSON.stringify(outcomes));
 } else {
+    sandbox.expected = JSON.parse(fs.readFileSync(path.join(__dirname, "expected_assessments.json"), "utf8")).programs;
     vm.runInContext(`
         for (const program of SAMPLE_PROGRAMS) {
             assert.equal(assessDemoProfile(program, {}), program.id === "housing-guide" ? "MATCH" : "UNKNOWN", program.id);
         }
-        const expected = [
+        const statements = [
             ["좋은 아이디어로 창업하고 싶어요", "startup"],
             ["훈련생 모집 공고를 찾아요", ""],
             ["영상 편집 일자리 구해요", "jobs"],
@@ -30,12 +31,34 @@ if (process.argv[2] === "--json") {
             ["집을 구해요", "housing"],
             ["이사할 집", "housing"],
         ];
-        for (const [statement, domains] of expected) {
+        for (const [statement, domains] of statements) {
             assert.equal(readStatement(statement).domains.join(","), domains, statement);
         }
-        for (const [id, profile] of [["business-coaching", 0], ["career-return", 1], ["job-coaching", 1]]) {
-            assert.equal(assessDemoProfile(SAMPLE_PROGRAMS.find(program => program.id === id), DEMO_PROFILES[profile]), "NO_MATCH", id);
+        for (const program of SAMPLE_PROGRAMS) {
+            assert.equal(assessDemoProfile(program, DEMO_PROFILES[0]), expected[program.id][0], program.id);
+            assert.equal(assessDemoProfile(program, DEMO_PROFILES[1]), expected[program.id][3], program.id);
         }
+        const welfare = readStatement("생활비 지원을 찾아요").required;
+        assert.ok(welfare.includes("income_asset") && !welfare.includes("home_ownership"));
+        const housing = readStatement("월세 지원을 찾아요").required;
+        assert.ok(housing.includes("income_asset") && housing.includes("home_ownership"));
+        const jobAndStartup = readStatement("서울에서 이직과 카페 창업을 함께 고민하고 있어요");
+        assert.ok(!jobAndStartup.required.includes("income_asset") && !jobAndStartup.required.includes("home_ownership"));
+        guidedSession = { ...jobAndStartup, facts: { region: "서울", age: "", employment: "seeking", business: "unregistered" } };
+        const counts = [0, 0, 0];
+        for (const program of SAMPLE_PROGRAMS.filter(program => jobAndStartup.domains.includes(program.category))) {
+            counts[guidedStatus(guidedEvidence(program)).rank]++;
+        }
+        assert.equal(counts.join(","), "1,3,2");
+        const program = SAMPLE_PROGRAMS.find(program => program.id === "youth-rental");
+        const profile = DEMO_PROFILES[0];
+        const workspace = {
+            version: 1, programId: program.id, profileId: profile.id,
+            checklist: [{ id: 0, text: "이전에 저장한 준비 항목", provenance: "AI_SUGGESTED" }],
+            events: [{ type: "created" }, { type: "checked", item: 0 }],
+        };
+        globalThis.localStorage = { getItem: () => JSON.stringify(workspace) };
+        assert.ok(workspaceState(readWorkspace(program, profile)).allChecked);
     `, Object.assign(sandbox, { assert }));
     console.log("Offline assessment and Korean intake checks PASS");
 }

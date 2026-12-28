@@ -7,7 +7,10 @@ from app.eligibility.rule_tree import RuleLeaf, RuleNode, RuleOperator, evaluate
 from app.eligibility.unified_contract import EligibilityDecision
 from catalog import load_catalog
 
-RULE_LABELS = {"region": "지역", "age": "연령대", "business": "사업자등록", "employment": "구직 상태"}
+RULE_LABELS = {
+    "region": "지역", "age": "연령대", "business": "사업자등록", "employment": "구직 상태",
+    "income_asset": "소득·자산", "home_ownership": "주택 보유",
+}
 
 
 catalogue = load_catalog()

@@ -1,0 +1,17 @@
+{
+  "profiles": ["personal-seoul", "business-seoul", "personal-busan", "business-busan", "empty"],
+  "programs": {
+    "living-cost": ["MATCH", "MATCH", "UNKNOWN", "NO_MATCH", "UNKNOWN"],
+    "youth-training": ["MATCH", "MATCH", "NO_MATCH", "NO_MATCH", "UNKNOWN"],
+    "idea-mentoring": ["MATCH", "NO_MATCH", "NO_MATCH", "NO_MATCH", "UNKNOWN"],
+    "youth-rental": ["MATCH", "MATCH", "NO_MATCH", "NO_MATCH", "UNKNOWN"],
+    "family-care": ["NO_MATCH", "NO_MATCH", "MATCH", "MATCH", "UNKNOWN"],
+    "career-return": ["NO_MATCH", "NO_MATCH", "MATCH", "NO_MATCH", "UNKNOWN"],
+    "business-coaching": ["NO_MATCH", "MATCH", "UNKNOWN", "MATCH", "UNKNOWN"],
+    "rent-cost": ["MATCH", "MATCH", "UNKNOWN", "NO_MATCH", "UNKNOWN"],
+    "senior-support": ["NO_MATCH", "NO_MATCH", "NO_MATCH", "NO_MATCH", "UNKNOWN"],
+    "job-coaching": ["MATCH", "NO_MATCH", "MATCH", "NO_MATCH", "UNKNOWN"],
+    "startup-space": ["NO_MATCH", "NO_MATCH", "UNKNOWN", "MATCH", "UNKNOWN"],
+    "housing-guide": ["MATCH", "MATCH", "MATCH", "MATCH", "MATCH"]
+  }
+}

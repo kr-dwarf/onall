@@ -38,7 +38,7 @@ fi
 product=$("${compose[@]}" ps -q product)
 docker run --rm --name "$container" --network "container:$product" --shm-size 256m \
     -v "$directory:/connected:ro" -v "$ONALL_CONNECTED_SECRETS:/run/secrets:ro" \
-    -v "$run_dir/signals:/signals" "$image" python /connected/verify.py &
+    -v "$directory/../tests:/tests:ro" -v "$run_dir/signals:/signals" "$image" python /connected/verify.py &
 verifier=$!
 
 wait_for_signal() {

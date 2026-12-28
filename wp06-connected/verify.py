@@ -1,6 +1,7 @@
 """Isolated API, browser and MCP checks. Never point this at a shared service."""
 
 import asyncio
+import json
 from pathlib import Path
 from uuid import uuid4
 
@@ -58,6 +59,26 @@ async def verify_live_facts(client, login):
     print("Live profile facts, missing and unknown values PASS", flush=True)
 
 
+async def verify_expected_assessments(client, first, second):
+    matrix = json.loads(Path("/tests/expected_assessments.json").read_text())
+    for index, profile in enumerate(matrix["profiles"][:-1]):
+        login = first if profile.endswith("seoul") else second
+        for program, decisions in matrix["programs"].items():
+            response = await assert_code(client, "POST", f"{BASE}/assessment", 200, headers=login,
+                                         json={"program_id": program, "profile_id": profile})
+            assert response.json()["decision"] == decisions[index], (profile, program, response.json())
+    print("Connected API assessment matrix (four profiles, 48 results) PASS", flush=True)
+
+
+async def verify_checklist_layout(page):
+    await expect(page.get_by_text("예시 기준으로 비교함", exact=True).first).to_be_visible()
+    await expect(page.get_by_text("직접 확인", exact=True).first).to_be_visible()
+    assert await page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    assert await page.locator(".check-notice:visible").evaluate_all(
+        "items => items.every(item => item.scrollWidth <= item.clientWidth)"
+    )
+
+
 async def use_browser(engine, *, create):
     browser = await engine.launch()
     page = await browser.new_page(viewport={"width": 390 if create else 1440, "height": 900})
@@ -66,6 +87,7 @@ async def use_browser(engine, *, create):
     page.on("pageerror", lambda error: failures.append(str(error)))
     page.on("request", lambda request: requests.append(request.url))
     await page.goto(f"{ORIGIN}/#detail/youth-rental")
+    await verify_checklist_layout(page)
     await page.get_by_label("격리 계정 접속 코드").fill(secret("browser_a"))
     await page.get_by_role("button", name="격리 계정 연결").click()
     await page.get_by_label("서버 프로필").select_option("personal-seoul")
@@ -127,6 +149,7 @@ async def main():
         print("API admission, role separation, profile ownership and negative assessments PASS", flush=True)
 
         await verify_live_facts(client, first)
+        await verify_expected_assessments(client, first, second)
 
         async with async_playwright() as browsers:
             chromium, browser_page = await use_browser(browsers.chromium, create=True)

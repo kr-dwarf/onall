@@ -141,7 +141,11 @@ function renderDetail(program, fromIntake = false) {
         evidence.append(row);
     }
     const checks = node("ul", "checks-list");
-    for (const check of program.checks) checks.append(node("li", "", check));
+    for (const check of program.checks) {
+        const item = node("li", "", check.text);
+        item.append(node("small", "check-notice", checkNotice(check.kind)));
+        checks.append(item);
+    }
 
     const columns = node("div", "detail-columns");
     const evidenceNote = fromIntake ? "상황에서 확인한 조건을 이 합성 예시의 기준과 비교했어요." : "탐색에서 선택한 검색 조건을 이 샘플의 기준과 비교했어요.";
@@ -155,7 +159,10 @@ function renderDetail(program, fromIntake = false) {
     }
     const side = node("div", "detail-sidebar");
     side.append(detailSection("공식 출처", [node("strong", "source-name", source.name), node("p", "section-note", source.agency), node("p", "section-note source-note", "이 카드는 시연용 예시입니다. 실제 공고와 요건은 공식 사이트에서 확인하세요."), sourceLink]));
-    side.append(detailSection("신청 전 확인할 조건", [checks]));
+    side.append(detailSection("신청 전 확인할 조건", [
+        node("p", "section-note", "시연용 예시 구간과 비교했어요. 실제 자격과 금액 기준은 공식 안내를 확인하세요."),
+        checks,
+    ]));
     columns.append(side);
     const status = fromIntake ? guidedStatus(evaluated) : null;
     if (status) label.append(node("span", `status-chip ${status.kind}`, status.label));

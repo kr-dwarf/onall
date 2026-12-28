@@ -230,7 +230,7 @@
             input.addEventListener("change", () => save({ type: "check", index: position, checked: input.checked }, input,
                 () => { input.checked = itemCheck.checked; }));
             const label = node("label");
-            label.append(input, node("span", "", itemCheck.text));
+            label.append(input, node("span", "", itemCheck.text), node("small", "check-notice", checkNotice(itemCheck.kind)));
             const row = node("li");
             row.append(label);
             list.append(row);

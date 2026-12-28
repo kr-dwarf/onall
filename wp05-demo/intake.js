@@ -17,6 +17,16 @@ const INTAKE_QUESTIONS = {
         title: "현재 사업자등록이 되어 있나요?",
         options: { unregistered: "아직 등록 전이에요", registered: "등록했어요", closed: "폐업 후 다시 준비 중이에요" },
     },
+    income_asset: {
+        label: "소득·자산",
+        title: "가구 소득·자산이 예시 기준에 해당하나요?",
+        options: { within: "예시 기준 이내", over: "예시 기준 초과" },
+    },
+    home_ownership: {
+        label: "주택 보유",
+        title: "가구에 보유한 주택이 있나요?",
+        options: { none: "무주택", own: "주택 있음" },
+    },
     housing: {
         label: "주거 지원",
         title: "어떤 주거 지원을 우선 볼까요?",
@@ -49,7 +59,8 @@ function readStatement(message) {
     const required = ["region", "age"];
     if (domains.includes("jobs")) required.push("employment");
     if (domains.includes("startup")) required.push("business");
-    if (domains.includes("housing")) required.push("housing");
+    if (domains.includes("welfare") || domains.includes("housing")) required.push("income_asset");
+    if (domains.includes("housing")) required.push("home_ownership", "housing");
     return { domains, required, hints, facts: {}, programs: [] };
 }
 
@@ -219,6 +230,9 @@ function renderIntake(route) {
     const heading = node("h1", "", question.title);
     const panel = node("div", "guided-panel");
     panel.append(heading);
+    if (key === "income_asset" || key === "home_ownership") {
+        panel.append(node("p", "section-note", "시연용 예시 구간이에요. 실제 금액과 자격 기준은 공식 안내를 확인해 주세요."));
+    }
     const proposed = session.hints[key];
     if (proposed) {
         panel.append(node("p", "section-note", `입력에서 ‘${question.options[proposed]}’로 읽었어요. 맞는 답을 선택해 주세요.`));

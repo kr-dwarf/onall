@@ -24,7 +24,14 @@ SELECT seed.*, 'synthetic-seed-v1' FROM (VALUES
     ('lab-b', 'business-busan', 'region', '부산'),
     ('lab-b', 'business-busan', 'age', 'adult'),
     ('lab-b', 'business-busan', 'employment', 'working'),
-    ('lab-b', 'business-busan', 'business', 'registered')
+    ('lab-b', 'business-busan', 'business', 'registered'),
+    ('lab-a', 'personal-seoul', 'income_asset', 'within'),
+    ('lab-a', 'personal-seoul', 'home_ownership', 'none'),
+    ('lab-a', 'business-seoul', 'income_asset', 'within'),
+    ('lab-a', 'business-seoul', 'home_ownership', 'none'),
+    ('lab-b', 'personal-busan', 'home_ownership', 'none'),
+    ('lab-b', 'business-busan', 'income_asset', 'over'),
+    ('lab-b', 'business-busan', 'home_ownership', 'own')
 ) AS seed(account_id, profile_id, fact, value);
 CREATE ROLE connected_api LOGIN;
 SELECT format('ALTER ROLE connected_api PASSWORD %L', btrim(pg_read_file('/run/secrets/connected_db_password'), E'\r\n')) \gexec

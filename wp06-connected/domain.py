@@ -201,7 +201,7 @@ def project_workspace(row, events):
                 checked.add(item)
             else:
                 checked.discard(item)
-            label = f"{'완료' if value['checked'] else '해제'} · {program['checks'][item]}"
+            label = f"{'완료' if value['checked'] else '해제'} · {program['checks'][item]['text']}"
         history.append({"label": label, "at": event["created_at"].isoformat()})
     current = fold_workspace_events(initial, tuple(lifecycle_events))
     return {
@@ -210,7 +210,7 @@ def project_workspace(row, events):
         "program_id": program["id"],
         "stage": current.lifecycle.value,
         "revision": len(events),
-        "checklist": [{"text": text, "checked": index in checked} for index, text in enumerate(program["checks"])],
+        "checklist": [{**check, "checked": index in checked} for index, check in enumerate(program["checks"])],
         "history": history,
     }
 

@@ -176,6 +176,8 @@ bash wp06-connected/verify.sh
 
 </details>
 
+Income/asset bands and home ownership in the demo are synthetic comparisons. Preparation items say what was compared and what you still need to check against the official program. The sample API and MCP keep the version-1 string list `preparation` and add `preparation_details` for the item type and related facts.
+
 ## Architecture
 
 Three paths share one synthetic catalogue. They differ in where the decision is made and where it is stored.
