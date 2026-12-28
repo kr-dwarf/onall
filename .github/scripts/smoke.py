@@ -34,6 +34,13 @@ def check_initialisation():
         assert (target / "wp05-demo" / "index.html").is_file()
         copied = [sys.executable, str(target / "onall.py"), "doctor", "--json"]
         assert json.loads(subprocess.check_output(copied, timeout=20))["ok"]
+        copied_cli = copied[:2]
+        result = subprocess.run([*copied_cli, "connected"], capture_output=True, text=True, timeout=20)
+        assert result.returncode == 1 and not result.stdout
+        assert result.stderr.strip() == "이 복사본에는 연결 모드가 없어요. 전체 저장소에서 실행하세요."
+        result = subprocess.run([*copied_cli, "connected", "--json"], capture_output=True, text=True, timeout=20)
+        assert result.returncode == 1 and not result.stderr
+        assert json.loads(result.stdout) == {"schema_version": 1, "ok": False, "error": "connected_not_included"}
 
 
 def read(url, expected=200):

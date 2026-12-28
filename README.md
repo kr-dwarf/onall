@@ -54,6 +54,8 @@ cd onall
 python3 onall.py demo
 ```
 
+Use the full checkout for connected mode. A copy created with `onall.py init` contains only the standalone demo.
+
 Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/) in your browser. Without Python, open the file `wp05-demo/index.html` directly.
 
 Select **퇴사 후 창업 준비** (starting a business after leaving a job), or paste the sentence below. Answer **잘 모르겠어요** (I'm not sure) to the age question to see all three kinds of results at once.
