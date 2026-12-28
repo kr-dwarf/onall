@@ -33,10 +33,17 @@ def initialize(state, port):
 
 
 def load_state(state):
-    config = json.loads((state / "config.json").read_text(encoding="utf-8"))
-    project = config.get("project", "")
+    try:
+        config = json.loads((state / "config.json").read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise ValueError("invalid_state") from error
+    if not isinstance(config, dict):
+        raise ValueError("invalid_state")
+    project = config.get("project")
     port = config.get("port")
-    if not re.fullmatch(r"onall-local-[0-9a-f]{12}", project) or type(port) is not int or not 1024 <= port <= 65535:
+    if not isinstance(project, str) or not re.fullmatch(r"onall-local-[0-9a-f]{12}", project):
+        raise ValueError("invalid_state")
+    if type(port) is not int or not 1024 <= port <= 65535:
         raise ValueError("invalid_state")
     if not all((state / "secrets" / name).is_file() for name in SECRET_NAMES):
         raise ValueError("missing_local_credentials")
@@ -126,7 +133,7 @@ def main(arguments):
     except PermissionError:
         result["error"] = "permission_denied"
     except ValueError as error:
-        result["error"] = "invalid_state" if isinstance(error, json.JSONDecodeError) else str(error)
+        result["error"] = str(error)
     except OSError:
         result["error"] = "local_setup_failed"
     if args.action == "mcp":

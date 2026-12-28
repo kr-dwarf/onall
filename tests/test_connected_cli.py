@@ -1,6 +1,8 @@
 import contextlib
 import io
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,6 +12,31 @@ import connected_cli
 
 
 class ConnectedStateTests(unittest.TestCase):
+    def test_corrupt_state_returns_structured_error_without_traceback(self):
+        cli = Path(connected_cli.__file__).with_name("onall.py")
+        cases = {
+            "truncated JSON": b'{"project":',
+            "invalid UTF-8": bytes([255]),
+            "array": b"[]",
+            "null": b"null",
+            "number": b"0",
+            "non-string project": b'{"project": 42, "port": 8789}',
+            "non-integer port": b'{"project": "onall-local-0123456789ab", "port": "8789"}',
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory)
+            for name, content in cases.items():
+                with self.subTest(case=name):
+                    (state / "config.json").write_bytes(content)
+                    result = subprocess.run(
+                        [sys.executable, str(cli), "connected", "status", "--state", str(state), "--json"],
+                        capture_output=True, text=True, timeout=10,
+                    )
+                    self.assertEqual(result.returncode, 1)
+                    self.assertEqual(result.stderr, "")
+                    self.assertEqual(json.loads(result.stdout),
+                                     {"schema_version": 1, "ok": False, "error": "invalid_state"})
+
     def test_outdated_state_can_be_checked_and_stopped_but_cannot_start(self):
         with tempfile.TemporaryDirectory() as directory:
             state = Path(directory) / "state"

@@ -168,6 +168,7 @@ def live():
 def ready():
     with connect() as conn:
         conn.execute("SELECT id FROM connected.workspaces LIMIT 0")
+        conn.execute("SELECT account_id, profile_id, fact, value, source FROM connected.profile_facts LIMIT 0")
     return {"status": "ok"}
 
 
