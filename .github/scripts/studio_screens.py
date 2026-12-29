@@ -66,6 +66,8 @@ def walk(browser, origin, lang, output, width):
         page.evaluate("() => { document.activeElement?.blur(); scrollTo(0, 0); }")
         expect(page.locator("[role=status][aria-live=polite]")).to_have_count(0, timeout=8000)
         assert_fits(page, f"{name} at {width}px")
+        words = page.locator("body").inner_text()
+        assert not any(bad in words for bad in ("undefined", "NaN", "[object")), f"{name} shows a missing value"
         if output:
             page.screenshot(path=output / f"{name}.{lang}.png", full_page=True, animations="disabled")
 
@@ -93,8 +95,9 @@ def walk(browser, origin, lang, output, width):
     page.get_by_role("button", name=text["make_profile"]).first.click()
     saved = storage(page)
     assert text["sentence"][:12] not in json.dumps(saved, ensure_ascii=False), "the typed sentence was saved"
+    assert text["not_saved"] in json.dumps(saved, ensure_ascii=False), "no profile was made from the answers"
     go(text["profiles"])
-    expect(page.get_by_text(text["not_saved"]).first).to_be_visible()
+    shot("custom-profile")
 
     # Intake answers end with the page; continue with the built-in Seoul profile.
     page.reload()
