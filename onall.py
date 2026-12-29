@@ -109,6 +109,8 @@ def main():
     preview = commands.add_parser("demo", help="Run the demo on loopback.")
     preview.add_argument("--port", type=port_number, default=8765)
     preview.add_argument("--catalog-api", action="store_true")
+    preview.add_argument("--screen", choices=("default", "studio"), default="default",
+                         help="Swap the demo screen. The default is wp05-demo.")
     commands.add_parser("mcp", help="Run the optional sample catalogue over MCP stdio.")
     commands.add_parser("connected", help="Set up the isolated API, browser and MCP stack.")
     args = parser.parse_args()
@@ -142,7 +144,7 @@ def main():
             return 1
         options = []
     else:
-        options = ["--port", str(args.port)]
+        options = ["--port", str(args.port), "--screen", args.screen]
         if args.catalog_api:
             options.append("--catalog-api")
     return subprocess.call([sys.executable, str(DEMO / script), *options])

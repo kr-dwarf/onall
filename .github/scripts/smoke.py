@@ -92,6 +92,12 @@ def check_http():
         assert b"ON:ALL" in read(root)
         read(f"{root}/v1/catalog", expected=404)
 
+    with preview("--screen", "studio") as root:
+        page = read(root)
+        assert b"app.js" in page and page == (ROOT / "wp05-studio/index.html").read_bytes()
+        read(f"{root}/app.css")
+        read(f"{root}/samples.js", expected=404)
+
     with preview("--catalog-api") as root:
         body = json.loads(read(f"{root}/v1/catalog?category=jobs"))
         assert body["mode"] == "sample" and body["programs"]

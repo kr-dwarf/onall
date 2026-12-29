@@ -43,4 +43,15 @@ The table records distribution metadata for Python 3.12 on Linux x86-64. Version
 
 The services use the Python and PostgreSQL Official Images. The optional verifier downloads the Microsoft Playwright image and Playwright for Python. Their components and OS packages retain their own licenses. [Python image sources](https://github.com/docker-library/python) · [PostgreSQL image sources](https://github.com/docker-library/postgres) · [Playwright for Python](https://github.com/microsoft/playwright-python)
 
-The browser demo ships synthetic samples, original interface assets, and links to official portals.
+The default browser demo (`wp05-demo/`) ships synthetic samples, original interface assets, and links to official portals.
+
+The swap-in screen (`wp05-studio/`) was made with Google AI Studio on top of this repository's catalogue and rules. Its built `app.js` and `app.css` contain code from the packages below. Their full license texts are in [`wp05-studio/LICENSES.txt`](wp05-studio/LICENSES.txt).
+
+| Bundled package | Version | License |
+| --- | --- | --- |
+| react, react-dom | 19.3.1 | MIT |
+| scheduler | 0.28.0 | MIT |
+| lucide-react (icons) | 0.546.0 | ISC, with MIT parts from Feather |
+| tailwindcss (generated styles) | 4.3.5 | MIT |
+
+Vite, TypeScript and the other build tools are installed separately from `wp05-studio/source/package-lock.json` and are not shipped.

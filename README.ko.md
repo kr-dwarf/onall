@@ -10,7 +10,7 @@
 
 <p align="center">
   <b>한국어</b> · <a href="README.md">English</a><br>
-  <a href="#바로-해보기">바로 해보기</a> · <a href="#왜-이렇게-만들었나">왜 이렇게 만들었나</a> · <a href="#프로젝트-구조">구조</a> · <a href="CONTRIBUTING.md">기여 안내</a>
+  <a href="#바로-해보기">바로 해보기</a> · <a href="#화면-바꿔-끼우기">화면 바꿔 끼우기</a> · <a href="#왜-이렇게-만들었나">왜 이렇게 만들었나</a> · <a href="#프로젝트-구조">구조</a> · <a href="CONTRIBUTING.md">기여 안내</a>
 </p>
 
 **ON:ALL**은 내 상황을 한 문장으로 말하면 복지·일자리·창업·주거 지원을 함께 찾아보고, 조건이 맞는지 이유까지 보여주는 로컬 데모입니다.
@@ -46,6 +46,41 @@ python3 onall.py demo
 ```text
 서울에서 이직과 카페 창업을 함께 고민하고 있어요
 ```
+
+## 화면 바꿔 끼우기
+
+지원 목록과 판정 규칙은 그대로 두고 화면만 바꿀 수 있습니다. 저장소에 한국어와 영어를 지원하는 두 번째 화면이 들어 있습니다. 이 저장소의 가상 지원 목록과 규칙을 바탕으로 Google AI Studio에서 만든 화면입니다.
+
+| 하고 싶은 것 | 방법 |
+| --- | --- |
+| 설치 없이 보기 | `wp05-studio/index.html`을 두 번 눌러 엽니다. |
+| 데모 서버로 보기 | `python3 onall.py demo --screen studio` |
+| 기본 화면으로 돌아가기 | `python3 onall.py demo` |
+
+룰트리와 6종 공개 게이트, 프로필 시뮬레이터, 지원 비교, 개인정보 관리 화면이 더 있습니다. 지원은 똑같은 가상 예시 12건이고, 두 화면의 판정이 같은지는 CI가 답 조합 51,840개로 비교합니다.
+
+<table>
+  <tr>
+    <td width="50%"><b>1. 상황 입력</b><br><img src="docs/images/studio/1-intake.ko.png" alt="문장에서 읽은 &quot;서울&quot;을 힌트로 보여주고 맞는지 묻는 화면"></td>
+    <td width="50%"><b>2. 탐색 결과</b><br><img src="docs/images/studio/2-results.ko.png" alt="답변을 반영한 12건이 조건 일치 4건, 추가 확인 5건, 조건 미충족 3건으로 나뉜 화면"></td>
+  </tr>
+  <tr>
+    <td width="50%"><b>3. 판정 근거</b><br><img src="docs/images/studio/3-detail.ko.png" alt="청년 공공임대주택의 룰트리와 6종 공개 게이트가 모두 통과한 화면"></td>
+    <td width="50%"><b>4. 신청 스페이스</b><br><img src="docs/images/studio/4-workspace.ko.png" alt="네 단계 진행 상태와 체크리스트 두 개 중 하나를 마친 화면"></td>
+  </tr>
+  <tr>
+    <td width="50%"><b>5. 프로필 시뮬레이터</b><br><img src="docs/images/studio/5-profiles.ko.png" alt="소득·자산을 기준 초과로 바꾸자 세 건이 조건 미충족으로 바뀐 화면"></td>
+    <td width="50%"><b>6. 지원 비교</b><br><img src="docs/images/studio/6-compare.ko.png" alt="주거 지원 세 건을 나란히 놓고 중복 주의를 표시한 화면"></td>
+  </tr>
+  <tr>
+    <td width="50%"><b>7. 개인 AI · MCP/API</b><br><img src="docs/images/studio/7-ai-mcp.ko.png" alt="실제 서버 연결이 아닌 예시 응답이라고 표시된 MCP 실행 화면"></td>
+    <td width="50%"><b>8. 출처 · 개인정보</b><br><img src="docs/images/studio/8-trust.ko.png" alt="동의 스위치, 저장된 기록 목록, 전체 삭제 버튼이 있는 화면"></td>
+  </tr>
+</table>
+
+**개인 AI · MCP/API** 화면은 브라우저 안에서 만든 예시 응답을 보여줍니다. 실제 서버에는 연결하지 않습니다.
+
+두 화면은 브라우저 기록을 따로 씁니다. 연결 모드는 항상 기본 화면을 씁니다. 이 화면을 고치거나 다른 화면을 만들어 끼우는 방법은 [화면 안내](wp05-studio/README.md)에 있습니다.
 
 ## 왜 이렇게 만들었나
 
@@ -196,6 +231,7 @@ flowchart TD
 | --- | --- |
 | [`onall.py`](onall.py), [`connected_cli.py`](connected_cli.py) | 진단, 데모 시작, 연결 모드 관리 명령 |
 | [`wp05-demo/`](wp05-demo/) | 화면, 되묻기, 오프라인 신청 스페이스, 샘플 API·MCP |
+| [`wp05-studio/`](wp05-studio/) | 바꿔 끼우는 화면. 빌드된 파일과 React 원본 |
 | [`wp06-connected/`](wp06-connected/) | 연결 화면, FastAPI, DB 스키마, MCP, Compose, 복구 시험 |
 | [`wp09-candidate/app/`](wp09-candidate/app/) | 프로필·판정·증거·보안·신청 스페이스 모듈. 연결 모드가 필요한 것만 가져다 씁니다. |
 | [`wp09-candidate/implementation/phase3/p3c/`](wp09-candidate/implementation/phase3/p3c/) | 격리 DB를 만들 때 쓰는 프로필 스키마 |
@@ -231,4 +267,4 @@ flowchart TD
 
 버그 제보와 제안은 한국어로도 영어로도 환영합니다. [기여 안내](CONTRIBUTING.md)에 재현 방법과 확인 명령이 있습니다. 보안 문제는 [보안 안내](SECURITY.md)의 비공개 경로로 알려주세요.
 
-[MIT 라이선스](LICENSE)로 공개합니다. 따로 설치되는 의존성의 조건은 [제3자 고지](THIRD_PARTY.md)에 있습니다.
+[MIT 라이선스](LICENSE)로 공개합니다. 따로 설치되는 의존성과 바꿔 끼우는 화면에 묶인 패키지의 조건은 [제3자 고지](THIRD_PARTY.md)에 있습니다.

@@ -10,13 +10,13 @@
 
 <p align="center">
   <a href="README.ko.md">한국어</a> · <b>English</b><br>
-  <a href="#try-it">Try it</a> · <a href="#why-it-works-this-way">Why it works this way</a> · <a href="#architecture">Architecture</a> · <a href="CONTRIBUTING.md">Contributing</a>
+  <a href="#try-it">Try it</a> · <a href="#swap-the-screen">Swap the screen</a> · <a href="#why-it-works-this-way">Why it works this way</a> · <a href="#architecture">Architecture</a> · <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
 **ON:ALL** is a local demo for finding support programs in South Korea. Describe your situation in one sentence, and it looks across welfare, jobs, startups and housing, then shows whether each condition fits and why.
 
 > [!NOTE]
-> All 12 programs and every profile in the demo are **synthetic examples**. Check real eligibility and deadlines on each agency's official site. The demo interface is in Korean.
+> All 12 programs and every profile in the demo are **synthetic examples**. Check real eligibility and deadlines on each agency's official site. The default interface is in Korean, and the [swap-in screen](#swap-the-screen) also works in English.
 
 ## At a glance
 
@@ -65,6 +65,41 @@ Select **퇴사 후 창업 준비** (starting a business after leaving a job), o
 ```
 
 It says: "I'm in Seoul, thinking about both changing jobs and opening a café."
+
+## Swap the screen
+
+The screen can be replaced while the programs and rules stay the same. A second screen comes with the repository, in Korean and English. It was made with Google AI Studio on top of this repository's catalogue and rules.
+
+| To | Do this |
+| --- | --- |
+| Open it with nothing installed | Double-click `wp05-studio/index.html`. |
+| Serve it with the demo server | `python3 onall.py demo --screen studio` |
+| Go back to the default screen | `python3 onall.py demo` |
+
+It adds a rule tree with six publication checks, a profile simulator, side-by-side comparison, and privacy controls. The programs are the same 12 synthetic examples, and CI compares 51,840 combinations of answers to confirm that both screens decide the same way.
+
+<table>
+  <tr>
+    <td width="50%"><b>1. Describe your situation</b><br><img src="docs/images/studio/1-intake.en.png" alt="The screen reads Seoul from the sentence as a hint and asks whether it is right"></td>
+    <td width="50%"><b>2. Results</b><br><img src="docs/images/studio/2-results.en.png" alt="Twelve programs after the answers: four match, five need more information and three do not match"></td>
+  </tr>
+  <tr>
+    <td width="50%"><b>3. Reasons</b><br><img src="docs/images/studio/3-detail.en.png" alt="The rule tree for youth public rental housing, with all six publication checks passing"></td>
+    <td width="50%"><b>4. Application workspace</b><br><img src="docs/images/studio/4-workspace.en.png" alt="Four progress steps and a checklist with one of two items done"></td>
+  </tr>
+  <tr>
+    <td width="50%"><b>5. Profile simulator</b><br><img src="docs/images/studio/5-profiles.en.png" alt="Moving income and assets above the threshold turns three matches into no match"></td>
+    <td width="50%"><b>6. Comparison</b><br><img src="docs/images/studio/6-compare.en.png" alt="Three housing programs side by side with an overlap caution"></td>
+  </tr>
+  <tr>
+    <td width="50%"><b>7. Personal AI · MCP/API</b><br><img src="docs/images/studio/7-ai-mcp.en.png" alt="An MCP tool run marked as an example response, not a live server connection"></td>
+    <td width="50%"><b>8. Provenance and privacy</b><br><img src="docs/images/studio/8-trust.en.png" alt="Consent switches, the list of saved records and the erase button"></td>
+  </tr>
+</table>
+
+The **Personal AI · MCP/API** section shows example responses made in the browser. It doesn't connect to a server.
+
+The two screens keep separate records in the browser. Connected mode always uses the default screen. To edit this screen or build your own, see the [screen guide](wp05-studio/README.md#english).
 
 ## Why it works this way
 
@@ -215,6 +250,7 @@ flowchart TD
 | --- | --- |
 | [`onall.py`](onall.py), [`connected_cli.py`](connected_cli.py) | Commands for diagnostics, starting the demo and managing connected mode |
 | [`wp05-demo/`](wp05-demo/) | Screens, follow-up questions, offline workspace, sample API and MCP |
+| [`wp05-studio/`](wp05-studio/) | Swap-in screen: built files and the React source |
 | [`wp06-connected/`](wp06-connected/) | Connected screen, FastAPI, database schema, MCP, Compose and recovery tests |
 | [`wp09-candidate/app/`](wp09-candidate/app/) | Profile, eligibility, evidence, security and workspace modules. Connected mode imports the ones it needs. |
 | [`wp09-candidate/implementation/phase3/p3c/`](wp09-candidate/implementation/phase3/p3c/) | Profile schemas used to build the isolated database |
@@ -250,4 +286,4 @@ Free text understands only the region, age, job, business and housing phrases us
 
 Bug reports and ideas are welcome in Korean or English. The [contributing guide](CONTRIBUTING.md) covers how to reproduce issues and run the checks. Please report security problems through the private route in [SECURITY.md](SECURITY.md).
 
-ON:ALL is released under the [MIT License](LICENSE). The [third-party notices](THIRD_PARTY.md) cover dependencies installed separately.
+ON:ALL is released under the [MIT License](LICENSE). The [third-party notices](THIRD_PARTY.md) cover dependencies installed separately and the packages bundled into the swap-in screen.

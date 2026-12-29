@@ -51,6 +51,41 @@ jobs:
       - name: Run isolated Compose verifier
         run: bash wp06-connected/verify.sh
 
+  studio:
+    name: Swap-in studio screen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Install the pinned build tools
+        working-directory: wp05-studio/source
+        run: npm ci --ignore-scripts --no-fund
+      - name: Check types and parity with the default screen
+        working-directory: wp05-studio/source
+        run: |
+          npm run typecheck
+          npm run parity
+      - name: Rebuild and compare with the checked-in files
+        run: |
+          npm --prefix wp05-studio/source run build
+          git diff --exit-code -- wp05-studio
+      - name: Walk through every section in Chrome
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          python -m pip install playwright==1.56.0
+          python .github/scripts/studio_screens.py "$RUNNER_TEMP/studio-screens"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: studio-screens
+          path: ${{ runner.temp }}/studio-screens
+          retention-days: 7
+
   audit:
     name: Dependency and secret checks
     runs-on: ubuntu-24.04
