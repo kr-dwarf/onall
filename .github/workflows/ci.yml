@@ -86,34 +86,6 @@ jobs:
           path: ${{ runner.temp }}/studio-screens
           retention-days: 7
 
-  # Temporary: runs once for pull request 5 and is removed in the next commit.
-  studio-pictures:
-    name: Commit the studio pictures once
-    if: github.event_name == 'pull_request' && github.event.pull_request.number == 5 && github.run_attempt == 1
-    runs-on: ubuntu-24.04
-    timeout-minutes: 8
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          ref: claude/studio-screen
-          persist-credentials: false
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        with:
-          python-version: '3.12'
-      - run: |
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
-          python -m pip install playwright==1.56.0
-          python .github/scripts/studio_screens.py "$PWD/docs/images/studio-raw"
-      - env:
-          TOKEN: ${{ github.token }}
-        run: |
-          git add -- docs/images/studio-raw
-          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
-            commit -m "Add raw pictures of the studio screen" -- docs/images/studio-raw
-          git push "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/claude/studio-screen
-
   audit:
     name: Dependency and secret checks
     runs-on: ubuntu-24.04
