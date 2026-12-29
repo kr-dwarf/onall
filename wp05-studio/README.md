@@ -43,6 +43,7 @@ npm run build      # wp05-studio/에 다시 만들기
 - 답변으로 만든 프로필에 입력한 문장을 저장하지 않습니다.
 - 저장 키를 `onall.studio.`로 나눴습니다. 원래는 기본 화면과 같은 키를 써서 서로의 기록을 덮어쓰거나 지울 수 있었습니다.
 - 복사용 연결형 MCP 설정과 `/live`, `/ready` 예시를 이 저장소의 실제 명령, 포트, 응답에 맞췄습니다.
+- 한국어가 단어 중간에서 줄바꿈되지 않게 했습니다.
 - AI Studio 전용 설정과 쓰지 않는 패키지를 뺐습니다.
 
 ## English
@@ -62,6 +63,6 @@ A second screen you can run instead of the default demo (`wp05-demo/`). It was m
 - The first switch under **Provenance & Privacy** only remembers its position. It doesn't block the situation input.
 - Source is in `source/` (Node.js 22 or later). Edit it there and run `npm ci`, `npm run typecheck`, `npm run parity` and `npm run build`. Don't edit the built `index.html`, `app.js` or `app.css`.
 
-Compared with the AI Studio export: Google Fonts removed so it opens offline, typed sentences no longer saved into profiles, separate storage keys, and copyable MCP settings and `/live` and `/ready` examples matched to this repository.
+Compared with the AI Studio export: Google Fonts removed so it opens offline, typed sentences no longer saved into profiles, separate storage keys, Korean text wrapped between words, and copyable MCP settings and `/live` and `/ready` examples matched to this repository.
 
 License texts for the bundled packages are in [LICENSES.txt](LICENSES.txt).
