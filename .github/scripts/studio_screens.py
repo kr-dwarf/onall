@@ -48,6 +48,25 @@ def watch(page, origin):
     return problems
 
 
+def assert_whole_words(page, name):
+    """Fail when a Korean word is split across two lines."""
+    split = page.evaluate("""() => {
+        const found = [];
+        const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        while (texts.nextNode()) {
+            for (const word of texts.currentNode.data.matchAll(/[가-힣]{2,}/g)) {
+                const range = document.createRange();
+                range.setStart(texts.currentNode, word.index);
+                range.setEnd(texts.currentNode, word.index + word[0].length);
+                const lines = new Set([...range.getClientRects()].map((box) => Math.round(box.top)));
+                if (lines.size > 1) found.push(word[0] + " in: " + texts.currentNode.data.trim().slice(0, 50));
+            }
+        }
+        return found;
+    }""")
+    assert not split, f"{name} splits words: {split}"
+
+
 def assert_fits(page, name):
     width, limit = page.evaluate("() => [document.documentElement.scrollWidth, innerWidth]")
     assert width <= limit, f"{name} overflows sideways: {width} > {limit}"
@@ -66,6 +85,7 @@ def walk(browser, origin, lang, output, width):
         page.evaluate("() => { document.activeElement?.blur(); scrollTo(0, 0); }")
         expect(page.locator("[role=status][aria-live=polite]")).to_have_count(0, timeout=8000)
         assert_fits(page, f"{name} at {width}px")
+        assert_whole_words(page, f"{name} at {width}px")
         words = page.locator("body").inner_text()
         assert not any(bad in words for bad in ("undefined", "NaN", "[object")), f"{name} shows a missing value"
         if output:

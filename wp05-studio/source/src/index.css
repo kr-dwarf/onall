@@ -23,6 +23,9 @@
     background-color: var(--color-onall-bg);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    /* Korean wraps between words, never inside one. Long unbroken text may still break. */
+    word-break: keep-all;
+    overflow-wrap: break-word;
   }
 
   button:not(:disabled) {
