@@ -21,6 +21,17 @@ ASSETS = {
     "/intake.js": ("intake.js", "text/javascript"),
     "/favicon.png": ("favicon.png", "image/png"),
 }
+STUDIO_ASSETS = {
+    "/": ("index.html", "text/html"),
+    "/index.html": ("index.html", "text/html"),
+    "/app.css": ("app.css", "text/css"),
+    "/app.js": ("app.js", "text/javascript"),
+    "/favicon.png": ("favicon.png", "image/png"),
+}
+SCREENS = {
+    "default": (DEMO_DIR, ASSETS),
+    "studio": (DEMO_DIR.parent / "wp05-studio", STUDIO_ASSETS),
+}
 CSP = (
     "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; "
     "base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'none'"
@@ -79,13 +90,14 @@ class DemoHandler(BaseHTTPRequestHandler):
         if self.path.startswith("/v1/catalog") and self.server.catalog_enabled:
             self.serve_catalog(send_body=send_body)
             return
-        asset = ASSETS.get(self.path)
+        folder, assets = SCREENS[self.server.screen]
+        asset = assets.get(self.path)
         if asset is None:
             self.send_error(HTTPStatus.NOT_FOUND)
             return
         name, media_type = asset
         try:
-            content = (DEMO_DIR / name).read_bytes()
+            content = (folder / name).read_bytes()
         except OSError:
             self.send_error(HTTPStatus.NOT_FOUND)
             return
@@ -104,9 +116,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--catalog-api", action="store_true", help="Enable the read-only synthetic catalogue.")
+    parser.add_argument("--screen", choices=tuple(SCREENS), default="default", help="Choose which demo screen to serve.")
     args = parser.parse_args()
+    folder, assets = SCREENS[args.screen]
+    if not all((folder / name).is_file() for name, _ in assets.values()):
+        parser.exit(1, f"이 복사본에는 {args.screen} 화면이 없어요. 전체 저장소에서 실행하세요.\n")
     with ThreadingHTTPServer(("127.0.0.1", args.port), DemoHandler) as server:
         server.catalog_enabled = args.catalog_api
+        server.screen = args.screen
         print(f"http://127.0.0.1:{server.server_port}/", flush=True)
         try:
             server.serve_forever()

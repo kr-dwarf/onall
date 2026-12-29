@@ -20,6 +20,16 @@ python .github/scripts/smoke.py
 bash wp06-connected/verify.sh
 ```
 
+For a change to the swap-in screen, edit `wp05-studio/source`, rebuild with Node.js 22 or later, and commit the built files with the source. CI rebuilds them and fails if they differ.
+
+```sh
+cd wp05-studio/source
+npm ci --ignore-scripts
+npm run typecheck
+npm run parity
+npm run build
+```
+
 The smoke script checks fresh CLI initialisation, default and opt-in HTTP behaviour, and the standalone stdio MCP catalogue. The connected verifier builds disposable Compose services and checks browser flows, account boundaries, workspace writes, MCP reads and database outage recovery. The CI audit resolves the connected Python requirements against the checked-in constraints and uses Gitleaks on the public Git history and checkout.
 
 If you change tracked content, stage the intended paths and refresh the source manifest from the repository root on Linux or WSL. Then stage the manifest and run the checksum check.
