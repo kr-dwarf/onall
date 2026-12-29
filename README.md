@@ -78,6 +78,25 @@ The screen can be replaced while the programs and rules stay the same. A second 
 
 It adds a rule tree with six publication checks, a profile simulator, side-by-side comparison, and privacy controls. The programs are the same 12 synthetic examples, and CI compares 51,840 combinations of answers to confirm that both screens decide the same way.
 
+<table>
+  <tr>
+    <td width="50%"><b>1. Describe your situation</b><br><img src="docs/images/studio/1-intake.en.png" alt="The screen reads Seoul from the sentence as a hint and asks whether it is right"></td>
+    <td width="50%"><b>2. Results</b><br><img src="docs/images/studio/2-results.en.png" alt="Twelve programs after the answers: four match, five need more information and three do not match"></td>
+  </tr>
+  <tr>
+    <td width="50%"><b>3. Reasons</b><br><img src="docs/images/studio/3-detail.en.png" alt="The rule tree for youth public rental housing, with all six publication checks passing"></td>
+    <td width="50%"><b>4. Application workspace</b><br><img src="docs/images/studio/4-workspace.en.png" alt="Four progress steps and a checklist with one of two items done"></td>
+  </tr>
+  <tr>
+    <td width="50%"><b>5. Profile simulator</b><br><img src="docs/images/studio/5-profiles.en.png" alt="Moving income and assets above the threshold turns three matches into no match"></td>
+    <td width="50%"><b>6. Comparison</b><br><img src="docs/images/studio/6-compare.en.png" alt="Three housing programs side by side with an overlap caution"></td>
+  </tr>
+  <tr>
+    <td width="50%"><b>7. Personal AI · MCP/API</b><br><img src="docs/images/studio/7-ai-mcp.en.png" alt="An MCP tool run marked as an example response, not a live server connection"></td>
+    <td width="50%"><b>8. Provenance and privacy</b><br><img src="docs/images/studio/8-trust.en.png" alt="Consent switches, the list of saved records and the erase button"></td>
+  </tr>
+</table>
+
 The **Personal AI · MCP/API** section shows example responses made in the browser. It doesn't connect to a server.
 
 The two screens keep separate records in the browser. Connected mode always uses the default screen. To edit this screen or build your own, see the [screen guide](wp05-studio/README.md#english).

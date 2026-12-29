@@ -59,6 +59,25 @@ python3 onall.py demo
 
 룰트리와 6종 공개 게이트, 프로필 시뮬레이터, 지원 비교, 개인정보 관리 화면이 더 있습니다. 지원은 똑같은 가상 예시 12건이고, 두 화면의 판정이 같은지는 CI가 답 조합 51,840개로 비교합니다.
 
+<table>
+  <tr>
+    <td width="50%"><b>1. 상황 입력</b><br><img src="docs/images/studio/1-intake.ko.png" alt="문장에서 읽은 &quot;서울&quot;을 힌트로 보여주고 맞는지 묻는 화면"></td>
+    <td width="50%"><b>2. 탐색 결과</b><br><img src="docs/images/studio/2-results.ko.png" alt="답변을 반영한 12건이 조건 일치 4건, 추가 확인 5건, 조건 미충족 3건으로 나뉜 화면"></td>
+  </tr>
+  <tr>
+    <td width="50%"><b>3. 판정 근거</b><br><img src="docs/images/studio/3-detail.ko.png" alt="청년 공공임대주택의 룰트리와 6종 공개 게이트가 모두 통과한 화면"></td>
+    <td width="50%"><b>4. 신청 스페이스</b><br><img src="docs/images/studio/4-workspace.ko.png" alt="네 단계 진행 상태와 체크리스트 두 개 중 하나를 마친 화면"></td>
+  </tr>
+  <tr>
+    <td width="50%"><b>5. 프로필 시뮬레이터</b><br><img src="docs/images/studio/5-profiles.ko.png" alt="소득·자산을 기준 초과로 바꾸자 세 건이 조건 미충족으로 바뀐 화면"></td>
+    <td width="50%"><b>6. 지원 비교</b><br><img src="docs/images/studio/6-compare.ko.png" alt="주거 지원 세 건을 나란히 놓고 중복 주의를 표시한 화면"></td>
+  </tr>
+  <tr>
+    <td width="50%"><b>7. 개인 AI · MCP/API</b><br><img src="docs/images/studio/7-ai-mcp.ko.png" alt="실제 서버 연결이 아닌 예시 응답이라고 표시된 MCP 실행 화면"></td>
+    <td width="50%"><b>8. 출처 · 개인정보</b><br><img src="docs/images/studio/8-trust.ko.png" alt="동의 스위치, 저장된 기록 목록, 전체 삭제 버튼이 있는 화면"></td>
+  </tr>
+</table>
+
 **개인 AI · MCP/API** 화면은 브라우저 안에서 만든 예시 응답을 보여줍니다. 실제 서버에는 연결하지 않습니다.
 
 두 화면은 브라우저 기록을 따로 씁니다. 연결 모드는 항상 기본 화면을 씁니다. 이 화면을 고치거나 다른 화면을 만들어 끼우는 방법은 [화면 안내](wp05-studio/README.md)에 있습니다.
