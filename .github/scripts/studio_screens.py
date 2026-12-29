@@ -56,7 +56,7 @@ def assert_fits(page, name):
 def walk(browser, origin, lang, output, width):
     """Return after visiting every section; save pictures when output is set."""
     text = TEXT[lang]
-    context = browser.new_context(viewport={"width": width, "height": 1000}, device_scale_factor=2, locale=f"{lang}-KR")
+    context = browser.new_context(viewport={"width": width, "height": 1400 if width >= 1024 else 900}, device_scale_factor=2, locale=f"{lang}-KR")
     page = context.new_page()
     problems = watch(page, origin)
     wide = width >= 1024
